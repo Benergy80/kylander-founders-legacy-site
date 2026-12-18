@@ -22,6 +22,18 @@ const FX = K.fx = {
       G.fx.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (opts.up || 0), life: (opts.life || 0.6) * (0.6 + Math.random() * 0.6), age: 0, col: Array.isArray(opts.col) ? K.pick(opts.col) : (opts.col || '#fff'), size: opts.size || 2, grav: opts.grav === undefined ? 120 : opts.grav, glow: !!opts.glow });
     }
   },
+  // a damage number that pops off the target; hits landing on the same target within a moment add up
+  dmg(t, amount, src) {
+    if (!G || amount < 0.5 || !t) return;
+    const ours = t.owner === 0;
+    const heroHit = src && src.hero && src.owner === 0;
+    const col = ours ? '#ff8a7a' : heroHit ? '#ffe27a' : '#ffffff';
+    const tx = t.dmgText;
+    if (tx && G.fx.texts.includes(tx) && tx.age < 0.35) { tx.amt += amount; tx.str = String(Math.round(tx.amt)); tx.age = Math.min(tx.age, 0.1); tx.pop = 0.12; return; }
+    const top = t.kind === 'building' ? t.ty * TILE - 20 : t.y - 62 * (t.scale || 1);
+    const n = { x: t.x + (Math.random() - 0.5) * 14, y: top, str: String(Math.round(amount)), amt: amount, col, life: 0.9, age: 0, vy: -38, dmg: true, pop: 0.12, size: heroHit || t.boss ? 15 : 12 };
+    G.fx.texts.push(n); t.dmgText = n;
+  },
   ring(x, y, opts) { if (!G) return; opts = opts || {}; G.fx.rings.push({ x, y, r0: opts.r0 || 4, r1: opts.r1 || 60, life: opts.life || 0.5, age: 0, col: opts.col || '#bfe8ff', w: opts.w || 3 }); },
   flash(a, col) { if (!G) return; G.fx.flash = Math.max(G.fx.flash, a); G.fx.flashCol = col || '#dff4ff'; },
   shake(a) { if (!G) return; G.fx.shake = Math.max(G.fx.shake, a); },
@@ -41,7 +53,7 @@ function updateFx(dt) {
   if (f.parts.length > 900) f.parts.splice(0, f.parts.length - 900);
   for (const b of f.bolts) b.age += dt;
   f.bolts = f.bolts.filter((b) => b.age < b.life);
-  for (const t of f.texts) { t.age += dt; t.y += t.vy * dt; }
+  for (const t of f.texts) { t.age += dt; t.y += t.vy * dt; if (t.dmg) { t.vy *= 1 - Math.min(1, dt * 3); if (t.pop > 0) t.pop -= dt; } }
   f.texts = f.texts.filter((t) => t.age < t.life);
   for (const r of f.rings) r.age += dt;
   f.rings = f.rings.filter((r) => r.age < r.life);
@@ -98,6 +110,7 @@ K.newGame = function (mission, save) {
     for (let i = 0; i < 2; i++) spawnUnit('melee', 0, G.startPos.x + 40 + i * 24, G.startPos.y + 60);
   }
   if (mission.start) mission.start(G);
+  if (K.commander) K.commander.init(G);
   if (G.hungover) say('kylander', 'The Kylander', 'Rough night at the card table. The Shithead pays: 100 Quickening went on the tab.', 6);
   recountPop();
   updateFog(true);
@@ -107,14 +120,20 @@ K.newGame = function (mission, save) {
 
 K.centerCam = function (x, y) {
   if (!G) return;
+  // the view size can be stale before the first frame is drawn: take it from the screen
+  if (K.ui && K.ui.LW) { const z = K.ui.zoom || 1; G.cam.w = K.ui.LW / z; G.cam.h = K.ui.LH / z; G.hudH = (K.ui.hudBottom || 116) / z; G.hudTop = (K.ui.hudTopH || 33) / z; }
   G.cam.x = x - G.cam.w / 2; G.cam.y = y - (G.cam.h - (G.hudH || 140)) / 2;
   clampCam();
 };
 function clampCam() {
   const c = G.cam, mw = G.w * TILE, mh = G.h * TILE;
   const hud = G.hudH || 140;
-  c.x = K.clamp(c.x, -40, Math.max(-40, mw - c.w + 40));
-  c.y = K.clamp(c.y, -60, Math.max(-60, mh - c.h + hud + 20));
+  // a view wider or taller than the whole map keeps the map centred instead of pinned to one edge
+  if (c.w > mw + 80) c.x = (mw - c.w) / 2;
+  else c.x = K.clamp(c.x, -40, mw - c.w + 40);
+  const top = (G.hudTop || 33) + 6;
+  if (c.h - hud - top > mh + 80) c.y = (mh - (c.h - hud - top)) / 2 - top;
+  else c.y = K.clamp(c.y, -60, Math.max(-60, mh - c.h + hud + 20));
 }
 K.clampCam = clampCam;
 
@@ -487,6 +506,7 @@ function dealDamage(src, t, amount, opts) {
   if (!t || !t.alive) return 0;
   if (t.kind === 'unit' && (t.downed || t.quickT > 0 || t.npc)) return 0;
   if (!opts.ignoreHoly && (holyAt(t.x, t.y) || (src && src.kind === 'unit' && holyAt(src.x, src.y)))) return 0;
+  if (t.invulnT > 0) return 0; // just got back up
   let d = Math.max(1, amount - (t.armor || 0) * (opts.pierce ? 0.3 : 1));
   if (t.kind === 'unit') {
     if (t.buffs.shades > 0) d *= 0.5;
@@ -505,9 +525,18 @@ function dealDamage(src, t, amount, opts) {
       if (n < 2) { d *= 0.22; if (Math.random() < 0.12) FX.text(t.x, t.y - 40, 'Not alone, you won’t.', '#ffd9a0'); }
     }
   }
+  // health bars keep a pale "chip" of what was just lost, so a hit reads even on a full bar
+  if (t.hpLag === undefined || t.hpLag < t.hp) t.hpLag = t.hp;
+  t.lagHold = 0.4;
   t.hp -= d;
   if (src) { t.damagers.set(src.id, G.time); t.lastHitBy = src.id; }
-  t.hitT = 0.12; t.lastDmgT = G.time;
+  t.hitT = 0.18; t.lastDmgT = G.time;
+  if (!opts.quiet) FX.dmg(t, d, src);
+  if (t.kind === 'unit' && src && src.x !== undefined && !t.boss && !opts.noKnock) {
+    // a small shove away from the blow
+    const a = Math.atan2(t.y - src.y, t.x - src.x), nx = t.x + Math.cos(a) * 3, ny = t.y + Math.sin(a) * 2;
+    if (!blockedAt(tileOf(nx), tileOf(ny))) { t.x = nx; t.y = ny; }
+  }
   if (t.boss && t.owner === 1 && t.kind === 'unit' && t.hp > 0) bossPhase(t);
   if (t.channel && t.owner === 1 && d > 2) t.channel.time = 0; // interrupt an enemy taking a head
   if (t.kind === 'building' && t.owner === 0) alert(t.def.special ? 'The ' + t.name + ' is under attack!' : 'Your ' + t.name + ' is under attack.', t.x, t.y);
@@ -573,6 +602,7 @@ function kill(t, src) {
   removeEnt(t);
   K.audio.sfx('die', K.audio.at(t.x, t.y) * 0.8);
   FX.parts(t.x, t.y - 6, 10, { col: ['#5a1a1a', '#8a2a2a', '#3a3a3a'], speed: 70, life: 0.5 });
+  FX.ring(t.x, t.y - 4, { r0: 4, r1: 26, life: 0.35, col: t.owner === 0 ? '#a8d4ff' : '#ff8a7a', w: 2 });
   G.corpses = G.corpses || [];
   G.corpses.push({ x: t.x, y: t.y, look: t.look, owner: t.owner, face: t.face, t: 0, scale: t.scale });
   if (t.owner === 0) G.stats.lost++; else if (t.owner === 1) G.stats.killed++;
@@ -762,13 +792,12 @@ K.cast = function (u, abId, tx, ty, targetEnt) {
       K.audio.sfx('shuffle');
       for (let i = 0; i < 18; i++) FX.parts(u.x, u.y - 14, 1, { col: ['#ffffff', '#f0f0f0', '#b3242b'], speed: 0, life: 0.5, grav: 0 });
       G.cardStorms = G.cardStorms || [];
-      G.cardStorms.push({ x: tx, y: ty, sx: u.x, sy: u.y - 14, t: 0, src: u.id });
-      setTimeout(() => {
-        if (!G || G.over) return;
-        FX.ring(tx, ty, { r1: 2.2 * TILE, col: '#ffffff', w: 3 });
-        unitsNear(tx, ty, 2.2 * TILE, (e) => { if (hostile(u, e) && targetable(e)) { dealDamage(u, e, (60 + 10 * u.level) * heroDmgMul(u) * (e.boss ? 0.45 : 1), { pierce: true }); e.buffs.slow = 3; } });
+      // the deck lands 0.35 s later on the game clock (it used a wall-clock timer, so it hit during a pause)
+      G.cardStorms.push({ x: tx, y: ty, sx: u.x, sy: u.y - 14, t: 0, src: u.id, land: (tx2, ty2) => {
+        FX.ring(tx2, ty2, { r1: 2.2 * TILE, col: '#ffffff', w: 3 });
+        unitsNear(tx2, ty2, 2.2 * TILE, (e) => { if (hostile(u, e) && targetable(e)) { dealDamage(u, e, (60 + 10 * u.level) * heroDmgMul(u) * (e.boss ? 0.45 : 1), { pierce: true }); e.buffs.slow = 3; } });
         K.audio.sfx('card');
-      }, 350);
+      } });
       break;
     }
     case 'mead': {
@@ -833,7 +862,13 @@ function performAttack(u, t) {
     return;
   }
   if (u.buffs.stunHit) { dmg *= 1.5; t.stunT = Math.max(t.stunT || 0, 1.5); u.buffs.stunHit = 0; FX.text(t.x, t.y - 34, 'Stunned', '#fff'); }
+  // a visible swing: an arc from the attacker toward whoever it is hitting
+  u.swing = { a: Math.atan2((t.kind === 'building' ? t.y : t.y - 14) - (u.y - 14), t.x - u.x), t: 0, dur: 0.24, tid: t.id };
   dealDamage(u, t, dmg);
+  if (t.kind === 'unit') {
+    const a = u.swing.a;
+    FX.parts(t.x - Math.cos(a) * 6, t.y - 16 - Math.sin(a) * 4, 5, { dir: a, spread: 1.4, col: u.owner === 0 ? ['#ffffff', '#ffe9a0', '#bfe8ff'] : ['#ffffff', '#ff9a8a', '#ff5a4a'], speed: 110, life: 0.22, glow: true, grav: 0 });
+  }
   if (u.def && u.def.cleave) {
     unitsNear(t.x, t.y, 1.4 * TILE, (e) => { if (e !== t && hostile(u, e) && targetable(e)) dealDamage(u, e, dmg * 0.5); });
   }
@@ -929,11 +964,23 @@ function fight(u, t, dt) {
   return 'chase';
 }
 
+// would taking this head now be a Dark Quickening (anyone else drew blood in the last 12 s)?
+function wouldBeDark(u, t) {
+  if (t.forceDark) return true;
+  for (const [id, tm] of t.damagers) if (id !== u.id && G.time - tm <= 12) return true;
+  return false;
+}
+K.wouldBeDark = wouldBeDark;
 function nearestDownedEnemy(u, r) {
   let best = null, bd = r;
   for (const e of G.ents) {
     if (e.kind !== 'unit' || !e.alive || !e.downed || !hostile(u, e)) continue;
     if (e.boss) continue; // a legend's head is taken on purpose, by the player
+    // a head that would come dark is always the player's call: say so once, never take it for them
+    if (u.owner === 0 && wouldBeDark(u, e)) {
+      if (!e.darkPrompted) { e.darkPrompted = true; alert('A fallen ' + e.name + ': taking his head now would be a Dark Quickening. Your call (right-click him with a hero).', e.x, e.y, 0); }
+      continue;
+    }
     if (holyAt(e.x, e.y)) continue;
     const d = Math.hypot(e.x - u.x, e.y - u.y);
     if (d < bd) { bd = d; best = e; }
@@ -947,10 +994,22 @@ function updateUnit(u, dt) {
     u.ttl -= dt;
     if (u.ttl <= 0) { FX.parts(u.x, u.y - 12, 16, { col: ['#fff', '#bfe8ff'], speed: 80, life: 0.5, glow: true }); FX.text(u.x, u.y - 40, 'Exit, stage left.', '#ddd'); removeEnt(u); recountPop(); return; }
   }
+  if (u.invulnT > 0) u.invulnT -= dt;
   if (u.downed) {
-    u.downT -= dt;
+    // a fallen boss's clock stops while one of your heroes is also down, so the head is still there when he is up
+    const heroDown = u.boss && u.owner === 1 && K.HERO_ORDER.some((k) => G.heroes[k] && G.heroes[k].alive && G.heroes[k].downed);
+    if (!heroDown) u.downT -= dt;
     if (u.downT <= 0) {
       u.downed = false; u.hp = u.maxHp * (u.hero ? 0.4 : 0.5); u.stunT = 0.6; u.damagers.clear();
+      if (u.hero && u.owner === 0) {
+        u.invulnT = 2; u.stunT = 0;
+        unitsNear(u.x, u.y, 2 * TILE, (e) => {
+          if (!hostile(u, e) || !targetable(e) || e.boss) return;
+          const a = Math.atan2(e.y - u.y, e.x - u.x), kx = e.x + Math.cos(a) * 34, ky = e.y + Math.sin(a) * 34;
+          if (!blockedAt(tileOf(kx), tileOf(ky))) { e.x = kx; e.y = ky; }
+          e.stunT = Math.max(e.stunT, 0.6);
+        });
+      }
       K.audio.sfx('revive', K.audio.at(u.x, u.y));
       FX.ring(u.x, u.y, { r1: 40, col: '#bfe8ff' }); FX.text(u.x, u.y - 40, u.owner === 0 ? 'Back up.' : 'He gets up again!', u.owner === 0 ? '#bfe8ff' : '#ff9a9a');
       emit('revived', { ent: u });
@@ -959,6 +1018,7 @@ function updateUnit(u, dt) {
   }
   if (u.quickT > 0) { u.quickT -= dt; return; }
   u.cdT -= dt; u.atkAnim -= dt; u.anim += dt; if (u.hitT) u.hitT -= dt;
+  if (u.swing) { u.swing.t += dt; if (u.swing.t > u.swing.dur) u.swing = null; }
   for (const k in u.abil) if (u.abil[k] > 0) u.abil[k] -= dt;
   for (const k in u.buffs) if (k !== 'stunHit' && u.buffs[k] > 0) u.buffs[k] -= dt;
   if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
@@ -1100,7 +1160,7 @@ function updateUnit(u, dt) {
     case 'attack': {
       const t = G.byId.get(o.id);
       if (!validTarget(u, t)) {
-        if (t && t.alive && t.downed && u.canBehead && u.owner === 0 && hostile(u, t) && !t.boss) { setOrder(u, { t: 'behead', id: t.id, auto: true }); break; }
+        if (t && t.alive && t.downed && u.canBehead && u.owner === 0 && hostile(u, t) && !t.boss && !wouldBeDark(u, t)) { setOrder(u, { t: 'behead', id: t.id, auto: true }); break; }
         u.order = u.resume || { t: 'idle' }; u.resume = null; if (u.order.t === 'amove') pathTo(u, u.order.x, u.order.y); else u.home = { x: u.x, y: u.y };
         break;
       }
@@ -1209,6 +1269,15 @@ function updateChannel(u, dt) {
     }
     if (!t || !t.alive || !t.downed || Math.hypot(t.x - u.x, t.y - u.y) > 34 || holyAt(t.x, t.y)) { u.channel = null; u.order = { t: 'idle' }; return; }
     c.time += dt;
+    if (c.time >= c.need && u.owner === 1 && t.hero && G.mission.mercy && !G.mercyUsed && !G.cine) {
+      // the first battle forgives one mistake: the blow misses, he is back up, and the game says why
+      G.mercyUsed = true; u.channel = null; u.order = { t: 'idle' }; u.stunT = 2;
+      t.downT = 0.05; t.damagers.clear();
+      FX.ring(t.x, t.y, { r1: 70, col: '#ffe9a0', w: 4, life: 0.8 }); FX.text(t.x, t.y - 50, 'The axe misses!', '#ffe9a0', { big: true, life: 2.5 });
+      K.audio.sfx('clash');
+      say(null, 'Watcher’s note', 'That was nearly the end: lose a hero’s head and the battle is lost. Nobody gets that lucky twice. Keep a fighter beside a fallen hero, and do not take him into a camp alone.', 9);
+      return;
+    }
     if (c.time >= c.need) { u.channel = null; behead(u, t); if (u.resume && u.owner === 0) { const r = u.resume; u.resume = null; if (u.quickT <= 0) setOrder(u, r); } }
   } else if (c.t === 'confess') {
     const other = G.byId.get(c.other);
@@ -1293,7 +1362,7 @@ K.canPlace = function (type, tx, ty) {
 };
 K.placeBuilding = function (type, tx, ty, workers) {
   const cost = K.costOf(type);
-  if (G.res.qe < cost) return 'Not enough Quickening.';
+  if (G.res.qe < cost) return 'Not enough Quickening: need ' + cost + ', you have ' + Math.floor(G.res.qe) + '.';
   if (!K.canPlace(type, tx, ty)) return "Can't build there.";
   G.res.qe -= cost;
   const b = spawnBuilding(type, 0, tx, ty, false);
@@ -1306,7 +1375,7 @@ K.train = function (b, role) {
   const def = K.roleDef(role);
   if (!b.done) return 'Still being built.';
   if (b.queue.length >= 5) return 'Queue is full.';
-  if (G.res.qe < def.cost) return 'Not enough Quickening.';
+  if (G.res.qe < def.cost) return 'Not enough Quickening: need ' + def.cost + ', you have ' + Math.floor(G.res.qe) + '.';
   G.res.qe -= def.cost;
   b.queue.push(role);
   return null;
@@ -1323,6 +1392,7 @@ function updateBuilding(b, dt) {
   if (!b.done) {
     let n = 0;
     for (const e of G.ents) if (e.kind === 'unit' && e.alive && e.building === b.id && e.order.t === 'build' && e.order.id === b.id) n++;
+    if (b.owner === 1) n = Math.max(n, 1); // the enemy's own crews raise its camps
     if (n > 0) {
       const rate = Math.pow(n, 0.75) / b.def.time;
       b.built = Math.min(1, b.built + rate * dt);
@@ -1358,13 +1428,13 @@ function updateBuilding(b, dt) {
         b.prodT = 0; b.queue.shift();
         const out = exitPoint(b);
         const u = spawnUnit(role, b.owner, out.x, out.y);
-        G.stats.trained++;
+        if (role !== 'worker') G.stats.trained++; // "Fighters trained" in the debrief
         G.stats.roles = G.stats.roles || {}; G.stats.roles[role] = (G.stats.roles[role] || 0) + 1;
         K.audio.sfx('trained', K.audio.at(b.x, b.y));
         if (b.rally) {
           const rs = b.rally.id ? G.byId.get(b.rally.id) : null;
           if (rs && rs.kind === 'stone' && u.worker) setOrder(u, { t: 'gather', id: rs.id });
-          else setOrder(u, { t: 'move', x: b.rally.x, y: b.rally.y });
+          else { b.rallyN = ((b.rallyN || 0) + 1) % 7; const a = b.rallyN * 2.4, rr = b.rallyN ? 22 + (b.rallyN % 2) * 10 : 0; setOrder(u, { t: 'move', x: b.rally.x + Math.cos(a) * rr, y: b.rally.y + Math.sin(a) * rr * 0.8 }); }
         } else if (u.worker) autoGather(u);
         recountPop();
         emit('trained', { ent: u, building: b });
@@ -1467,9 +1537,10 @@ K.exploredAt = function (x, y) { const tx = tileOf(x), ty = tileOf(y); return in
 // ===================================================== messages, alerts, events =====
 function say(key, name, text, dur) {
   if (!G) return;
-  if (G.msgs.length && G.msgs[G.msgs.length - 1].text === text) return;
+  if (G.msgs.some((m) => m.text === text)) return;
+  // a queue: only the first one or two lines show (and age) at once, so nothing piles up over the field
   G.msgs.push({ key, name, text, life: dur || 5, age: 0 });
-  if (G.msgs.length > 3) G.msgs.shift();
+  if (G.msgs.length > 6) G.msgs.shift();
 }
 K.say = say;
 function alert(text, x, y, minGap, force) {
@@ -1533,6 +1604,7 @@ K.step = function (dt) {
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
     if (!e.alive) continue;
+    if (e.hpLag !== undefined) { if (e.lagHold > 0) e.lagHold -= dt; else { e.hpLag -= e.maxHp * 0.7 * dt; if (e.hpLag <= e.hp) e.hpLag = undefined; } }
     if (e.kind === 'unit') updateUnit(e, dt);
     else if (e.kind === 'building') updateBuilding(e, dt);
     else if (e.kind === 'stone') { e.glowT += dt; if (e.struckT > 0) e.struckT -= dt; }
@@ -1542,10 +1614,13 @@ K.step = function (dt) {
   for (const u of ents) {
     if (!u.alive || u.kind !== 'unit' || u.downed || u.npc) continue;
     const mining = u.order.t === 'gather' && u.order.phase === 'mine';
-    unitsNear(u.x, u.y, 26, (o) => {
+    unitsNear(u.x, u.y, 30, (o) => {
       if (o === u || o.downed || !o.alive) return;
-      const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy) || 0.01;
-      const min = u.radius + o.radius;
+      let dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy);
+      // two units on the very same pixel used to stay there forever: part them along a direction of their own
+      if (d < 0.5) { const a = (u.id * 2.399) % (Math.PI * 2); dx = Math.cos(a); dy = Math.sin(a); d = 1; }
+      const idle = u.order.t === 'idle' || u.order.t === 'hold';
+      const min = (u.radius + o.radius) * (idle && !mining ? 1.15 : 1);
       if (d < min) {
         const push = (min - d) * (mining ? 0.15 : 0.5) * (o.npc ? 2 : 1);
         const nx = u.x + dx / d * push, ny = u.y + dy / d * push;
@@ -1561,7 +1636,7 @@ K.step = function (dt) {
   // sanctuaries
   for (const s of G.sanctuaries) s.t -= dt;
   G.sanctuaries = G.sanctuaries.filter((s) => s.t > 0);
-  if (G.cardStorms) { for (const c of G.cardStorms) c.t += dt; G.cardStorms = G.cardStorms.filter((c) => c.t < 0.5); }
+  if (G.cardStorms) { for (const c of G.cardStorms) { c.t += dt; if (c.land && c.t >= 0.35) { const f = c.land; c.land = null; f(c.x, c.y); } } G.cardStorms = G.cardStorms.filter((c) => c.t < 0.5 || c.land); }
   if (G.corpses) { for (const c of G.corpses) c.t += dt; G.corpses = G.corpses.filter((c) => c.t < 12); if (G.corpses.length > 60) G.corpses.shift(); }
   // lightning on the stones
   G.strikeT -= dt;
@@ -1586,7 +1661,7 @@ K.step = function (dt) {
   G.fogT -= dt;
   if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
   // messages
-  for (const m of G.msgs) m.age += dt;
+  { const shown = K.ui && K.ui.compact ? 1 : 2; G.msgs.forEach((m, i) => { if (i < shown) m.age += dt * (G.msgs.length > shown + 1 ? 1.6 : 1); }); }
   G.msgs = G.msgs.filter((m) => m.age < m.life);
   for (const p of G.pings) p.t += dt;
   G.pings = G.pings.filter((p) => p.t < 3);
@@ -1600,6 +1675,7 @@ K.step = function (dt) {
   }
   // mission script
   if (G.mission.update) G.mission.update(G, dt);
+  if (G.cmd && K.commander) K.commander.update(G, dt);
   if (G.pendingWin && !G.cine && !G.over) { const r = G.pendingWin; G.pendingWin = null; K.winMission(r); }
   // generic defeat checks
   let anyPlayer = false;

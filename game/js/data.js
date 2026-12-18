@@ -74,13 +74,14 @@ K.ERAS = {
   reunion: {
     key: 'reunion', year: '2027', title: 'Corvallis, Oregon', place: 'Oregon State, the night of the reunion. It is not really a reunion.',
     pal: {
-      ground: ['#23262d', '#1d2027', '#2a2e36'], alt: ['#1f3326', '#243b2c', '#1a2b20'],
-      road: ['#474a52', '#3f424a', '#52555e'], water: ['#121d28', '#16232f', '#1c2b3a'],
-      rock: ['#55575c', '#484a4f', '#64666b'], holy: ['#2f4433', '#36503b', '#3d5a42'],
-      tree: ['#1b2c20', '#233a29', '#2c4733'], floor: ['#3a3430', '#332e2a', '#433c37'],
-      fleck: ['#ff4fa3', '#3fe0ff', '#ffd36b'], wall: '#2c2f38', roof: '#1f2127',
+      // wet asphalt and lamplight: night, but readable (it used to be near-black under a heavy tint)
+      ground: ['#3b414c', '#353a45', '#424854'], alt: ['#2f5236', '#365c3d', '#2a4a31'],
+      road: ['#636873', '#5a5f6a', '#6d727d'], water: ['#1d3346', '#223a50', '#2a4560'],
+      rock: ['#6e7178', '#62656c', '#7c7f86'], holy: ['#4a6a50', '#527558', '#5a7e60'],
+      tree: ['#24402c', '#2d4d35', '#37593f'], floor: ['#4d4640', '#463f3a', '#564e47'],
+      fleck: ['#ff4fa3', '#3fe0ff', '#ffd36b'], wall: '#3e4350', roof: '#2c2f38',
     },
-    treeStyle: 'street', wallStyle: 'modern', dark: 0.54, tint: '#050a1c', weather: 'rain', music: 'reunion',
+    treeStyle: 'street', wallStyle: 'modern', dark: 0.32, tint: '#0a1636', weather: 'rain', music: 'reunion',
     names: { hq: 'Memorial Union', house: 'Rental Cottage', barracks: 'Langton Hall', tower: 'Floodlight Mast',
       worker: 'Caterer', melee: 'Bouncer', ranged: 'Drone Operator', stone: 'Struck EV Charger' },
     stoneStyle: 'charger',
@@ -98,7 +99,7 @@ K.ROLES = {
 
 // every era plays differently: workers, prices, a unique unit, upgrades and gear for sale
 K.ERA_COSTS = {
-  highlands: { house: 50, barracks: 110, tower: 90, hq: 220 },
+  highlands: { house: 50, barracks: 100, tower: 90, hq: 220 }, // the yard must stay affordable after the tutorial's first Crofter (150 - 45)
   paris: { house: 70, barracks: 140, tower: 70, hq: 260 },
   campus: { house: 85, barracks: 120, tower: 130, hq: 240 },
   hotel: { house: 90, barracks: 150, tower: 120, hq: 280 },
@@ -289,6 +290,7 @@ K.BUILDINGS = {
   frathouse: { w: 3, h: 3, hp: 1000, armor: 3, sight: 6, name: 'Frat House on Greek Row', enemy: true },
   panelroom: { w: 3, h: 2, hp: 950, armor: 3, sight: 6, name: 'Panel Room', enemy: true },
   van: { w: 2, h: 2, hp: 900, armor: 4, sight: 6, name: 'Black Van', enemy: true },
+  outpost: { w: 2, h: 2, hp: 600, armor: 2, sight: 6, name: 'Forward Camp', enemy: true, time: 30 }, // raised by the enemy commander
 };
 K.POP_MAX = 40;
 

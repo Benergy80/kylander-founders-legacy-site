@@ -26,9 +26,24 @@ K.load = function () {
   K.save = s;
   return s;
 };
-K.persist = function () { try { localStorage.setItem(KEY, JSON.stringify(K.save)); } catch (e) { /* private mode: play on without saving */ } };
+K.persist = function () { try { localStorage.setItem(KEY, JSON.stringify(K.sandboxed ? K.realSave : K.save)); } catch (e) { /* private mode: play on without saving */ } };
+// a jump to a later era (?mission=N, or Options → Skip to era) plays on a scratch copy of the save,
+// so a quick look at 2027 never overwrites a campaign in progress
+K.sandbox = function () {
+  if (K.sandboxed) return;
+  K.realSave = K.save;
+  const copy = JSON.parse(JSON.stringify(K.save));
+  copy.settings = K.save.settings; // sound, speed and difficulty changes still stick
+  K.save = copy;
+  K.sandboxed = true;
+};
+K.endSandbox = function () {
+  if (!K.sandboxed) return;
+  K.save = K.realSave; K.realSave = null; K.sandboxed = false;
+};
 
 K.newCampaign = function () {
+  K.endSandbox();
   K.save = defaultSave(K.save && K.save.settings);
   K.save.started = true;
   K.persist();
@@ -58,6 +73,36 @@ K.startMission = function (m) {
   return G;
 };
 
+// won gear goes straight onto a hero with a free slot of the right kind (heroes from this battle first);
+// only when everyone is full does it wait in the stash. New players rarely found the equip screen.
+K.equipOrStash = function (S, id, prefer) {
+  const it = K.ITEMS[id];
+  const order = (prefer || []).concat(K.HERO_ORDER).filter((k, i, a) => a.indexOf(k) === i);
+  for (const k of order) {
+    const h = S.heroes[k];
+    if (!h || !h.joined) continue;
+    const items = h.items || (h.items = []);
+    const fits = it.slot === 'weapon' ? !items.some((x) => K.ITEMS[x].slot === 'weapon') : items.filter((x) => K.ITEMS[x].slot === 'charm').length < 2;
+    if (fits) { items.push(id); return k; }
+  }
+  S.stash.push(id);
+  return null;
+};
+// perks that would do nothing are never offered (no "lift the Dark" at Dark 0, no free mead without Darichris)
+K.usefulPerks = function () {
+  const S = K.save, P = S.pending || {};
+  const next = K.MISSIONS[Math.min(S.unlocked, K.MISSIONS.length) - 1];
+  const owned = new Set([...(S.stash || []), ...K.HERO_ORDER.flatMap((k) => (S.heroes[k] && S.heroes[k].items) || [])]);
+  return K.PERKS.filter((p) => {
+    if (p.id === 'cleanse') return S.dark > 0;
+    if (p.id === 'mead') return !!(next && next.heroes.includes('darichris')) && !P.mead;
+    if (p.id === 'item') return Object.keys(K.ITEMS).some((id) => !owned.has(id) && id !== 'tulips');
+    if (p.id === 'xp') return K.HERO_ORDER.some((k) => S.heroes[k] && S.heroes[k].joined && S.heroes[k].level < K.MAX_LEVEL);
+    if (p.id === 'energy') return !P.energy;
+    if (p.id === 'kin') return !P.kin;
+    return true;
+  });
+};
 K.recordResult = function (G) {
   const S = K.save;
   if (!G.over.win) { K.persist(); return; }
@@ -72,12 +117,13 @@ K.recordResult = function (G) {
   S.unlocked = Math.min(K.MISSIONS.length, Math.max(S.unlocked, idx + 2));
   S.done[m.id] = { dark: G.stats.darkQ > 0, time: Math.round(G.time) };
   const owned = () => new Set([...S.stash, ...K.HERO_ORDER.flatMap((k) => S.heroes[k].items || [])]);
-  const give = [];
-  for (const id of (m.reward && m.reward.items) || []) if (!owned().has(id)) { S.stash.push(id); give.push(id); }
+  const give = [], who = {};
+  const grant = (id) => { who[id] = K.equipOrStash(S, id, m.heroes); give.push(id); };
+  for (const id of (m.reward && m.reward.items) || []) if (!owned().has(id)) grant(id);
   const bonus = (m.reward && m.reward.bonus) || {};
-  if (bonus.marquis && G.marquisDead && !owned().has(bonus.marquis)) { S.stash.push(bonus.marquis); give.push(bonus.marquis); }
-  if (bonus.rush && G.rushDead && !owned().has(bonus.rush)) { S.stash.push(bonus.rush); give.push(bonus.rush); }
-  G.rewardsGiven = give;
+  if (bonus.marquis && G.marquisDead && !owned().has(bonus.marquis)) grant(bonus.marquis);
+  if (bonus.rush && G.rushDead && !owned().has(bonus.rush)) grant(bonus.rush);
+  G.rewardsGiven = give; G.rewardsWho = who;
   S.pending = {};
   K.persist();
 };
@@ -85,15 +131,28 @@ K.recordResult = function (G) {
 // ------------------------------------------------------------ canvas & loop
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d', { alpha: false });
+// touch screens: no desktop cursor, touch wording, tap-to-command (see touch.js)
+const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints || 0) > 0;
+UI.touchDevice = coarse;
+UI.touch = coarse || params.get('touch') === '1';
 function resize() {
   const w = Math.max(320, window.innerWidth), h = Math.max(240, window.innerHeight);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let scale = w < 1100 ? w / 1100 : w > 1280 ? w / 1280 : 1;
-  if (h / scale < 620) scale = h / 620;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  // narrow screens (phones, tablets held upright, small windows) get the compact layout: the logical
+  // canvas is at most 760 wide and never drawn smaller than 1.08x, so 11 px type is ~12 CSS px or more
+  const compact = w < 900 || (coarse && w < 1100 && h > w) || params.get('compact') === '1';
+  let scale;
+  if (compact) scale = Math.max(1.08, w / 760);
+  else { scale = w < 1100 ? w / 1100 : w > 1280 ? w / 1280 : 1; if (h / scale < 620) scale = h / 620; }
+  UI.compact = compact;
   UI.LW = w / scale; UI.LH = h / scale;
+  UI.hudBottom = compact ? 164 : 116; UI.hudTopH = compact ? 44 : 33;
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   UI.pxScale = scale * dpr;
-  if (K.game) K.clampCam();
+  // a tall (portrait) screen shows the battlefield closer, so units are not specks; ?zoom= overrides
+  const qz = parseFloat(params.get('zoom'));
+  if (!UI.zoomed) UI.zoom = qz > 0 ? K.clamp(qz, 0.8, 2.4) : compact ? (UI.LW < 520 ? 1.15 : 1.25) : (UI.LH / UI.LW > 1.25 ? K.clamp((UI.LH - 150) / 1120, 1, 2) : 1);
+  if (K.game) { K.game.cam.w = UI.LW / UI.zoom; K.game.cam.h = UI.LH / UI.zoom; K.clampCam(); }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -132,6 +191,7 @@ requestAnimationFrame(loop);
 // ------------------------------------------------------------ test hooks (harmless in play)
 // jump straight to an era with the levels and gear a player would plausibly have by then
 K.skipToEra = function (i) {
+  K.sandbox();
   const S = K.save;
   S.started = true;
   const prog = [
@@ -167,8 +227,8 @@ window.KG = {
     };
   },
   ents(filter) { const G = K.game; return G ? G.ents.filter((e) => e.alive && (!filter || filter(e))) : []; },
-  screen(e) { const G = K.game; const s = UI.pxScale / (window.devicePixelRatio > 1 ? Math.min(2, window.devicePixelRatio) : 1); return { x: (e.x - G.cam.x) * s, y: (e.y - G.cam.y) * s }; },
-  toScreen(x, y) { const G = K.game; const s = UI.pxScale / Math.min(2, window.devicePixelRatio || 1); return { x: (x - G.cam.x) * s, y: (y - G.cam.y) * s }; },
+  screen(e) { const G = K.game; const s = window.innerWidth / UI.LW * (UI.zoom || 1); return { x: (e.x - G.cam.x) * s, y: (e.y - G.cam.y) * s }; },
+  toScreen(x, y) { const G = K.game; const s = window.innerWidth / UI.LW * (UI.zoom || 1); return { x: (x - G.cam.x) * s, y: (y - G.cam.y) * s }; },
   center(x, y) { K.centerCam(x, y); },
   speed(s) { K.debugSpeed = s; },
   ui: UI,

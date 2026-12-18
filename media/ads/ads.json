@@ -1,0 +1,62 @@
+[
+  {
+    "file": "ad01.mp4",
+    "poster": "ad01.jpg",
+    "title": "The Invitation",
+    "kind": "film"
+  },
+  {
+    "file": "ad02.mp4",
+    "poster": "ad02.jpg",
+    "title": "Everyone is a suspect",
+    "kind": "film"
+  },
+  {
+    "file": "ad03.mp4",
+    "poster": "ad03.jpg",
+    "title": "1998",
+    "kind": "film"
+  },
+  {
+    "file": "ad04.mp4",
+    "poster": "ad04.jpg",
+    "title": "There can be maybe some",
+    "kind": "film"
+  },
+  {
+    "file": "ad08.mp4",
+    "poster": "ad08.jpg",
+    "title": "Holy Ground",
+    "kind": "film"
+  },
+  {
+    "file": "ad09.mp4",
+    "poster": "ad09.jpg",
+    "title": "Then and Now",
+    "kind": "film"
+  },
+  {
+    "file": "ad05.mp4",
+    "poster": "ad05.jpg",
+    "title": "Command the centuries",
+    "kind": "game"
+  },
+  {
+    "file": "ad06.mp4",
+    "poster": "ad06.jpg",
+    "title": "Play Sh*thead for your perks",
+    "kind": "game"
+  },
+  {
+    "file": "ad07.mp4",
+    "poster": "ad07.jpg",
+    "title": "Watch the trailer. Play the game.",
+    "kind": "game"
+  },
+  {
+    "file": "ad10.mp4",
+    "poster": "ad10.jpg",
+    "title": "Watch it. Then play it.",
+    "kind": "game"
+  }
+]

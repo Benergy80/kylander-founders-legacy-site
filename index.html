@@ -3,13 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kylander: Founders Legacy | An unofficial fan film</title>
-<meta name="description" content="Kylander: Founders Legacy. A college reunion in Corvallis, Oregon turns deadly. An unofficial fan parody.">
+<title>Kylander: Founders Legacy | An unofficial Highlander fan parody</title>
+<meta name="description" content="Kylander: Founders Legacy. An unofficial Highlander fan parody: a college reunion in Corvallis, Oregon turns deadly for a table of immortals. A fan film, and a free strategy game you can play in the browser.">
 <meta name="theme-color" content="#06080b">
+<link rel="canonical" href="https://benergy80.github.io/kylander-founders-legacy-site/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://benergy80.github.io/kylander-founders-legacy-site/">
 <meta property="og:title" content="Kylander: Founders Legacy">
-<meta property="og:description" content="Everyone is a suspect. Nobody stays dead. An unofficial fan parody.">
-<meta property="og:image" content="img/stills/standoff.jpg">
-<link rel="preload" href="fonts/saira-var.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:description" content="Everyone is a suspect. Nobody stays dead. An unofficial Highlander fan parody: the film, and the game.">
+<meta property="og:image" content="https://benergy80.github.io/kylander-founders-legacy-site/img/stills/standoff.jpg">
+<meta property="og:image:width" content="2200">
+<meta property="og:image:height" content="921">
+<meta property="og:image:alt" content="Two immortals in long coats face each other in the rain outside a lit house">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kylander: Founders Legacy">
+<meta name="twitter:description" content="Everyone is a suspect. Nobody stays dead. An unofficial Highlander fan parody: the film, and the game.">
+<meta name="twitter:image" content="https://benergy80.github.io/kylander-founders-legacy-site/img/stills/standoff.jpg">
+<link rel="preload" href="fonts/saira-wordmark.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/grenze-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/grenze-italic-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/stills/standoff.jpg" as="image" media="(min-aspect-ratio: 1001/1000)">
@@ -27,16 +37,16 @@
     <span class="head-mark-k" aria-hidden="true"><span class="hm-a">KYLANDER</span><span class="hm-b">KYLANDER</span></span>
   </a>
   <nav class="head-nav" aria-label="Primary">
+    <a href="#game">Play</a>
     <a href="#story">Story</a>
     <a href="#suspects">Suspects</a>
     <a href="#universe">Universe</a>
-    <a href="#play">Play</a>
     <a href="#merch">Merch</a>
   </nav>
   <div class="head-actions">
-    <button class="btn btn-ghost btn-sm" type="button" data-open-trailer>
+    <button class="btn btn-ghost btn-sm head-trailer" type="button" data-open-trailer>
       <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
-      <span>Trailer</span>
+      <span class="head-trailer-txt">Trailer</span><span class="sr-only head-trailer-sr">Watch the trailer</span>
     </button>
     <button class="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu" data-open-menu>
       <span class="menu-btn-lines" aria-hidden="true"><i></i><i></i></span>
@@ -53,19 +63,20 @@
     </button>
     <nav aria-label="All sections">
       <ol class="menu-list">
-        <li><a href="#trailer"><span class="menu-num">I</span>Trailer</a></li>
-        <li><a href="#story"><span class="menu-num">II</span>The story</a></li>
-        <li><a href="#stills"><span class="menu-num">III</span>Stills</a></li>
-        <li><a href="#suspects"><span class="menu-num">IV</span>The suspects</a></li>
-        <li><a href="#quickening"><span class="menu-num">V</span>The Dark Quickening</a></li>
-        <li><a href="#rules"><span class="menu-num">VI</span>The rules</a></li>
-        <li><a href="#universe"><span class="menu-num">VII</span>The Kylander Universe</a></li>
-        <li><a href="#play"><span class="menu-num">VIII</span>Play</a></li>
-        <li><a href="#merch"><span class="menu-num">IX</span>Merchandise</a></li>
-        <li><a href="#codex"><span class="menu-num">X</span>Codex of Immortals</a></li>
+        <li><a href="#trailer"><span class="menu-num">I</span>Trailers</a></li>
+        <li><a href="#game"><span class="menu-num">II</span>The game</a></li>
+        <li><a href="#story"><span class="menu-num">III</span>The story</a></li>
+        <li><a href="#stills"><span class="menu-num">IV</span>Stills</a></li>
+        <li><a href="#suspects"><span class="menu-num">V</span>The suspects</a></li>
+        <li><a href="#quickening"><span class="menu-num">VI</span>The Dark Quickening</a></li>
+        <li><a href="#rules"><span class="menu-num">VII</span>The rules</a></li>
+        <li><a href="#universe"><span class="menu-num">VIII</span>The Kylander Universe</a></li>
+        <li><a href="#play"><span class="menu-num">IX</span>The Reckoning</a></li>
+        <li><a href="#merch"><span class="menu-num">X</span>Merchandise</a></li>
+        <li><a href="#codex"><span class="menu-num">XI</span>Codex of Immortals</a></li>
       </ol>
     </nav>
-    <p class="menu-foot">An unofficial fan parody.</p>
+    <p class="menu-foot">An unofficial Highlander fan parody.</p>
   </div>
 </dialog>
 
@@ -83,7 +94,7 @@
   </div>
 
   <div class="hero-copy">
-    <p class="hero-kicker">A Vica Productions fan film</p>
+    <p class="hero-kicker">An unofficial Highlander fan parody: a film and a game</p>
     <h1 class="wordmark" id="hero-title">
       <span class="sr-only">Kylander: Founders Legacy</span>
       <span class="wm" aria-hidden="true">
@@ -99,12 +110,12 @@
         <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
         <span>Watch the trailer</span>
       </button>
-      <a class="btn btn-ghost" href="#play">Play the games</a>
+      <a class="btn btn-ghost" href="#game">Play the game</a>
     </div>
   </div>
 
   <div class="billing" aria-label="Credits">
-    <p class="billing-top">Coming soon</p>
+    <p class="billing-top">Coming whenever we get around to it</p>
     <p class="billing-block">
       Vica Productions presents a Clan Cauthorn picture
       <b>The Kylander</b> <b>The Potzer</b> <b>Darichris</b>
@@ -118,34 +129,149 @@
   </div>
 </section>
 
-<!-- ============ TRAILER ============ -->
+<!-- ============ TRAILERS ============ -->
 <section class="trailer" id="trailer" aria-labelledby="trailer-title">
   <div class="wrap-wide sec-row">
-    <h2 class="sec-h" id="trailer-title">Official trailer</h2>
-    <p class="sec-meta">3:23</p>
+    <div class="sec-titles">
+      <p class="sec-kicker">The trailer</p>
+      <h2 class="sec-h" id="trailer-title">The Reunion</h2>
+    </div>
+    <p class="sec-meta"><span class="sr-only">Running time </span>2:02</p>
   </div>
   <div class="trailer-frame">
-    <div class="player player-trailer" data-player>
-      <video src="media/trailer.mp4" poster="img/stills/poster-group.jpg" preload="none" playsinline controls width="1920" height="1080" aria-label="Kylander: Founders Legacy, official trailer"></video>
-      <button class="player-play" type="button" data-play><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span><span class="sr-only">Play the trailer</span></button>
+    <div class="player player-trailer" data-player data-lead data-src="media/reunion.mp4" data-src-low="media/reunion-720.mp4" data-poster="media/reunion-poster.jpg" data-title="Kylander: Founders Legacy, The Reunion trailer">
+      <img class="player-poster" src="media/reunion-poster.jpg" alt="" loading="lazy" decoding="async" width="1280" height="720">
+      <video preload="none" playsinline controls width="1920" height="1080" aria-label="Kylander: Founders Legacy, The Reunion trailer">
+        <source src="media/reunion-720.mp4" type="video/mp4" media="(max-width: 900px)">
+        <source src="media/reunion.mp4" type="video/mp4">
+      </video>
+      <button class="player-play" type="button" data-play><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span><span class="sr-only">Play The Reunion trailer, 2 minutes 2 seconds</span></button>
     </div>
   </div>
-  <div class="wrap-wide earlier" aria-labelledby="earlier-title">
-    <h3 class="earlier-h" id="earlier-title">Earlier cuts</h3>
-    <ul class="cuts">
+  <p class="wrap-wide trailer-note">The murder-mystery cut: one body, a table full of suspects, and flashbacks to 1998.</p>
+  <div class="wrap-wide earlier">
+    <h3 class="earlier-h" id="earlier-title">More cuts</h3>
+    <ul class="cuts" aria-labelledby="earlier-title">
       <li>
-        <button class="cut-card" type="button" data-open-video="media/teaser-1.mp4" data-poster="media/teaser-1-poster.jpg" data-title="Kylander: Founders Legacy, the first teaser">
-          <span class="cut-thumb"><img src="media/teaser-1-poster.jpg" alt="" loading="lazy" decoding="async" width="1600" height="900"><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span></span>
+        <button class="cut-card" type="button" data-open-video="media/trailer.mp4" data-src-low="media/trailer-720.mp4" data-poster="media/trailer-poster.jpg" data-title="Kylander: Founders Legacy, extended trailer">
+          <span class="cut-thumb"><img src="img/cuts/trailer.jpg" alt="" loading="lazy" decoding="async" width="480" height="270"><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span></span>
+          <span class="cut-txt"><span class="cut-name">Extended trailer</span> <span class="cut-time">2:53</span><span class="cut-line">The long cut. Every suspect gets a scene.</span></span>
+        </button>
+      </li>
+      <li>
+        <button class="cut-card" type="button" data-open-video="media/teaser-1-refreshed.mp4" data-src-low="media/teaser-1-refreshed-720.mp4" data-poster="media/teaser-1-refreshed-poster.jpg" data-title="Kylander: Founders Legacy, teaser">
+          <span class="cut-thumb"><img src="img/cuts/teaser-1-refreshed.jpg" alt="" loading="lazy" decoding="async" width="480" height="270"><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span></span>
+          <span class="cut-txt"><span class="cut-name">Teaser</span> <span class="cut-time">1:20</span><span class="cut-line">Same teaser. Better faces. Fewer strangers.</span></span>
+        </button>
+      </li>
+      <li>
+        <button class="cut-card" type="button" data-open-video="media/teaser-1.mp4" data-src-low="media/teaser-1-720.mp4" data-poster="media/teaser-1-poster.jpg" data-title="Kylander: Founders Legacy, the first teaser">
+          <span class="cut-thumb"><img src="img/cuts/teaser-1.jpg" alt="" loading="lazy" decoding="async" width="480" height="270"><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span></span>
           <span class="cut-txt"><span class="cut-name">The first teaser</span> <span class="cut-time">1:31</span><span class="cut-line">The one that started the rumours. Ninety-one seconds, no apologies.</span></span>
         </button>
       </li>
-      <li data-optional-cut="media/teaser-1-refreshed.mp4" hidden>
-        <button class="cut-card" type="button" data-open-video="media/teaser-1-refreshed.mp4" data-poster="media/teaser-1-refreshed-poster.jpg" data-title="Kylander: Founders Legacy, the teaser remastered">
-          <span class="cut-thumb"><img data-src="media/teaser-1-refreshed-poster.jpg" alt="" decoding="async" width="1600" height="900"><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span></span>
-          <span class="cut-txt"><span class="cut-name">Teaser, remastered</span> <span class="cut-time">1:44</span><span class="cut-line">Same teaser. Better faces. Fewer strangers.</span></span>
-        </button>
-      </li>
     </ul>
+  </div>
+</section>
+
+<!-- ============ COMMERCIALS (built from media/ads/ads.json; stays hidden if it lists nothing) ============ -->
+<section class="ads" id="commercials" aria-labelledby="ads-title" data-ads hidden>
+  <div class="wrap-wide ads-head">
+    <div>
+      <h2 class="ads-h" id="ads-title">Commercials</h2>
+      <p class="ads-sub">Vertical spots, made for a phone. Tap one to play it.</p>
+    </div>
+    <p class="ads-cue" aria-hidden="true">Scroll for more <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></p>
+    <div class="stills-nav" data-ads-nav>
+      <button type="button" class="round-btn" data-ads-prev><span class="sr-only">Scroll the commercials back</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="round-btn" data-ads-next><span class="sr-only">Scroll the commercials on</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="ads-rail" data-ads-rail>
+    <ul class="ads-track" data-ads-track tabindex="0" aria-label="Commercials. Scroll sideways or use the arrow keys."></ul>
+  </div>
+</section>
+
+<!-- ============ THE GAME ============ -->
+<section class="gx" id="game" aria-labelledby="game-title" data-gx data-src="game/index.html">
+  <div class="wrap gx-grid">
+    <div class="gx-copy">
+      <p class="gx-kicker">The game. New, free, and it runs in your browser, phone included</p>
+      <h2 class="display gx-title" id="game-title"><span class="gx-pre">Kylander:</span> The Long Gathering</h2>
+      <p class="gx-tag">Five centuries. One reunion. Don&rsquo;t lose your head.</p>
+      <p class="gx-pitch">Command the Kylander, the Potzer and Darichris across five eras, from a Highland glen in 1592 to the Oregon State campus in the rain in 1998 and the reunion in 2027: gather Quickening, raise an army and take heads in real time. Between battles you play a hand of Sh*thead at the card table for a perk you carry into the next fight.</p>
+      <div class="gx-cta gx-desk">
+        <a class="btn btn-solid" href="game/index.html" target="_blank" rel="noopener" data-gx-full>
+          <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+          <span>Play full screen</span><span class="sr-only"> (opens in a new tab)</span>
+        </a>
+        <button class="btn btn-ghost" type="button" data-gx-inline>Play in the page</button>
+      </div>
+      <p class="gx-note gx-desk">Opens in a new tab. Nothing to install; your progress saves in the browser.</p>
+      <div class="gx-phone">
+        <div class="gx-cta">
+          <a class="btn btn-solid" href="game/index.html" target="_blank" rel="noopener" data-gx-play-now>
+            <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+            <span>Play now</span><span class="sr-only"> (opens in a new tab)</span>
+          </a>
+          <button class="link-arrow gx-share" type="button" data-gx-share>Send the link to a computer</button>
+        </div>
+        <p class="gx-phone-note">It plays by touch, held upright. There is more room on a computer.</p>
+        <p class="gx-share-msg" role="status" aria-live="polite" data-gx-share-msg></p>
+      </div>
+      <dl class="gx-facts">
+        <div><dt>Genre</dt><dd>Real-time strategy</dd></div>
+        <div><dt>Campaign</dt><dd>5 eras, 1592&ndash;2027</dd></div>
+        <div><dt>Heroes</dt><dd>3 immortals</dd></div>
+        <div><dt>Controls</dt><dd>Touch, or mouse and keys</dd></div>
+        <div><dt>Runs in</dt><dd>A phone or desktop browser</dd></div>
+        <div><dt>Price</dt><dd>Free</dd></div>
+      </dl>
+    </div>
+
+    <div class="gx-media">
+      <figure class="gx-reel">
+        <div class="gx-screen" data-gx-screen>
+          <img class="gx-still" data-gx-still src="media/game/1998-oregon-state.jpg" alt="" loading="lazy" decoding="async" width="540" height="960">
+          <video class="gx-video" data-gx-video muted loop playsinline preload="none" width="540" height="960" aria-label="Gameplay footage, muted"></video>
+          <button class="gx-pause" type="button" data-gx-pause aria-pressed="false">
+            <svg class="i i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+            <svg class="i i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+            <span class="sr-only" data-gx-pause-label>Pause the gameplay footage</span>
+          </button>
+        </div>
+        <figcaption class="gx-cap" data-gx-cap>1998, Oregon State in the rain. The heroes march past Benton Hall and hold the Library Quad.</figcaption>
+      </figure>
+      <div class="gx-chips-wrap">
+        <p class="gx-chips-h" id="gx-chips-h">Real footage, era by era</p>
+        <ul class="gx-chips" aria-labelledby="gx-chips-h">
+          <li><button class="gx-chip" type="button" aria-pressed="false" data-clip="media/game/1592-command.mp4" data-still="media/game/1592-command.jpg" data-caption="1592, the Highlands. Crofters to the standing stone, a training yard goes up, and the Kylander takes the old track.">
+            <img src="media/game/1592-command-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">1592</span><span class="gx-chip-t">The Highlands</span></button></li>
+          <li><button class="gx-chip" type="button" aria-pressed="false" data-clip="media/game/1789-battle.mp4" data-still="media/game/1789-battle.jpg" data-caption="1789, Paris. Hired blades come off the bridge, meet the Kylander&rsquo;s Lightning Lunge, and run.">
+            <img src="media/game/1789-battle-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">1789</span><span class="gx-chip-t">Paris</span></button></li>
+          <li><button class="gx-chip" type="button" aria-pressed="true" data-clip="media/game/1998-oregon-state.mp4" data-still="media/game/1998-oregon-state.jpg" data-caption="1998, Oregon State in the rain. The heroes march past Benton Hall and hold the Library Quad.">
+            <img src="media/game/1998-oregon-state-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">1998</span><span class="gx-chip-t">Oregon State</span></button></li>
+          <li><button class="gx-chip" type="button" aria-pressed="false" data-clip="media/game/card-table.mp4" data-still="media/game/card-table.jpg" data-caption="Between battles, a hand of Sh*thead at the Memorial Union. A ten burns the pile, and you go again.">
+            <img src="media/game/card-table-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">Perks</span><span class="gx-chip-t">The card table</span></button></li>
+          <li><button class="gx-chip" type="button" aria-pressed="false" data-clip="media/game/2017-dark-quickening.mp4" data-still="media/game/2017-dark-quickening.jpg" data-caption="2017, the hotel pool by LAX. Two on one against the Long Coat. It will be dark.">
+            <img src="media/game/2017-dark-quickening-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">2017</span><span class="gx-chip-t">Los Angeles</span></button></li>
+          <li><button class="gx-chip" type="button" aria-pressed="false" data-clip="media/game/2027-reunion.mp4" data-still="media/game/2027-reunion.jpg" data-caption="2027, Corvallis. The last suspect is questioned, then lightning drops the Clan Elder in front of Kerr Administration.">
+            <img src="media/game/2027-reunion-thumb.jpg" alt="" loading="lazy" decoding="async" width="200" height="200"><span class="gx-chip-y">2027</span><span class="gx-chip-t">The reunion</span></button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap gx-embed-wrap" data-gx-embed hidden>
+    <div class="gx-embed" data-gx-stage></div>
+    <div class="gx-embed-bar">
+      <p class="gx-embed-note">Click inside the game to give orders. <kbd>Esc</kbd> pauses.</p>
+      <div class="game-links">
+        <button class="link-arrow" type="button" data-gx-fs hidden>Full screen</button>
+        <a class="link-arrow link-ext" href="game/index.html" target="_blank" rel="noopener">New tab<span class="sr-only"> (opens in a new tab)</span></a>
+        <button class="link-arrow link-close" type="button" data-gx-close>Close the game</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -231,7 +357,7 @@
           <p class="suspect-line">&ldquo;I&rsquo;m not here for your head.&rdquo;</p>
           <dl class="suspect-file">
             <div><dt>Motive</dt><dd>Fought beside the Kylander. Shares his secret.</dd></div>
-            <div><dt>Alibi</dt><dd>Dealing a card game we can&rsquo;t name on a family website.</dd></div>
+            <div><dt>Alibi</dt><dd>Dealing a card game we can only spell with an asterisk.</dd></div>
             <div><dt>Tell</dt><dd>Sunglasses. Indoors. At night.</dd></div>
           </dl>
         </div>
@@ -252,6 +378,7 @@
         </div>
       </li>
     </ol>
+    <p class="board-hint" aria-hidden="true">Swipe for the other two</p>
 
     <ol class="board board-rest">
       <li class="suspect">
@@ -272,7 +399,7 @@
         </figure>
         <div class="suspect-txt">
           <h3>The Badventist</h3>
-          <p class="suspect-line">The man in the black polo. Calm. Too calm.</p>
+          <p class="suspect-line">Says grace over the wine. Calm. Too calm.</p>
           <dl class="suspect-file"><div><dt>Alibi</dt><dd>It was the Sabbath. He was not observing it.</dd></div></dl>
         </div>
       </li>
@@ -310,6 +437,7 @@
         </div>
       </li>
     </ol>
+    <p class="board-hint" aria-hidden="true">Swipe for all five</p>
     <p class="not-pictured"><span class="case">Not pictured</span> The Blond Loner, who RSVP&rsquo;d &ldquo;maybe.&rdquo;</p>
 
     <article class="stranger" aria-labelledby="stranger-title">
@@ -320,7 +448,7 @@
       <div class="stranger-txt">
         <p class="stranger-kicker">Unidentified</p>
         <h3 class="display-sm" id="stranger-title">The Stranger</h3>
-        <p>Older than he looks. Dressed for the Highlands, in the rain, in Oregon. He knows exactly what happened in that warehouse in 2017, and he did not come for the reunion.</p>
+        <p>Older than he looks. Dressed for the Highlands, in the rain, in Oregon. He knows exactly what happened by that hotel pool in 2017, and he did not come for the reunion.</p>
         <div class="declassify">
           <button class="btn btn-ghost btn-sm" type="button" aria-expanded="false" aria-controls="casting" data-declassify>
             <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7V5a5 5 0 0 1 10 0v2h1v8H2V7zm2 0h6V5a3 3 0 0 0-6 0z"/></svg>
@@ -345,7 +473,7 @@
   <div class="quick-shade" aria-hidden="true"></div>
   <div class="wrap quick-inner">
     <h2 class="display" id="quick-title">The <span class="red">Dark</span> Quickening</h2>
-    <p class="quick-intro">Take a head and everything the loser was pours into you as lightning. Earn it one on one and it comes clean. Take it two on one, the way the Kylander and the Potzer did in a Los Angeles warehouse in 2017, and something else comes with it.</p>
+    <p class="quick-intro">Take a head and everything the loser was pours into you as lightning. Earn it one on one and it comes clean. Take it two on one, the way the Kylander and the Potzer did by a hotel pool near LAX in 2017, and something else comes with it.</p>
     <div class="quick-controls" role="group" aria-label="Quickening demonstration">
       <div class="seg" role="radiogroup" aria-label="Kind of fight">
         <label><input type="radio" name="qmode" value="fair" checked><span>One on one</span></label>
@@ -366,7 +494,7 @@
     <h2 class="display-sm rules-title" id="rules-title">The rules of the Game</h2>
     <ol class="rules-list">
       <li><span class="rn" aria-hidden="true">1</span><p class="rt">There can be maybe some</p><p class="rd">The original said one. We negotiated.</p></li>
-      <li><span class="rn" aria-hidden="true">2</span><p class="rt">Never on Holy Ground</p><p class="rd">Darichris will remind you. With mead. In The Reckoning, the lightning turns on you.</p></li>
+      <li><span class="rn" aria-hidden="true">2</span><p class="rt">Never on Holy Ground</p><p class="rd">Darichris will remind you. At length.</p></li>
       <li><span class="rn" aria-hidden="true">3</span><p class="rt">One at a time</p><p class="rd">Ask the Kylander. Actually, don&rsquo;t.</p></li>
       <li><span class="rn" aria-hidden="true">4</span><p class="rt">Don&rsquo;t lose your head</p><p class="rd">Everything else grows back.</p></li>
       <li><span class="rn" aria-hidden="true">5</span><p class="rt">Never go back for a reunion</p><p class="rd">Too late. You already RSVP&rsquo;d.</p></li>
@@ -384,18 +512,20 @@
 
     <div class="works">
       <article class="work" id="the-kylander-2017">
-        <div class="player" data-player>
-          <video src="media/kylander-2017.mp4" poster="img/universe/kylander-2017.jpg" preload="none" playsinline controls width="1280" height="720" aria-label="The Kylander, 2017 short film"></video>
+        <div class="player" data-player data-src="media/kylander-2017.mp4" data-title="The Kylander, 2017 short film">
+          <img class="player-poster" src="img/universe/kylander-2017.jpg" alt="" loading="lazy" decoding="async" width="1280" height="720">
+          <video preload="none" playsinline controls width="1280" height="720" aria-label="The Kylander, 2017 short film"><source src="media/kylander-2017.mp4" type="video/mp4"></video>
           <button class="player-play" type="button" data-play><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span><span class="sr-only">Play The Kylander (2017)</span></button>
         </div>
-        <p class="work-kind"><span class="case">2017</span> Short film, 3:00</p>
+        <p class="work-kind"><span class="case">2017</span> Short film, 2:58</p>
         <h3>The Kylander</h3>
         <p>Poolside at a convention hotel by LAX during a fan gathering. The Kylander and the Potzer settle it with swords. Where it all started.</p>
       </article>
 
       <article class="work" id="watchers-tale">
-        <div class="player" data-player>
-          <video src="media/watchers-tale-2023.mp4" poster="img/universe/watchers-tale-2023.jpg" preload="none" playsinline controls width="1280" height="720" aria-label="The Kylander Chronicles: A Watcher's Tale, 2023"></video>
+        <div class="player" data-player data-src="media/watchers-tale-2023.mp4" data-title="The Kylander Chronicles: A Watcher's Tale, 2023">
+          <img class="player-poster" src="img/universe/watchers-tale-2023.jpg" alt="" loading="lazy" decoding="async" width="1280" height="720">
+          <video preload="none" playsinline controls width="1280" height="720" aria-label="The Kylander Chronicles: A Watcher's Tale, 2023"><source src="media/watchers-tale-2023.mp4" type="video/mp4"></video>
           <button class="player-play" type="button" data-play><span class="play-disc" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg></span><span class="sr-only">Play A Watcher's Tale (2023)</span></button>
         </div>
         <p class="work-kind"><span class="case">2023</span> Mock documentary, 3:05</p>
@@ -423,16 +553,18 @@
   </div>
 </section>
 
-<!-- ============ PLAY ============ -->
+<!-- ============ PLAY: THE 2025 FIGHTING GAME ============ -->
 <section class="play" id="play" aria-labelledby="play-title">
   <div class="wrap">
-    <h2 class="display" id="play-title">Pick up a sword</h2>
-    <div class="play-grid">
+    <div class="play-head">
+      <h2 class="sec-h" id="play-title">Pick up a sword</h2>
+      <p class="play-intro">The 2025 game, still standing. For the new one, <a href="#game">scroll back up to The Long Gathering</a>.</p>
+    </div>
 
-    <article class="game" id="play-reckoning" aria-labelledby="reck-title" data-embed="reckoning" data-src="https://kylanderthereckoning.onrender.com" data-w="860" data-h="660">
+    <article class="game game-reckoning" id="play-reckoning" aria-labelledby="reck-title" data-embed="reckoning" data-src="https://kylanderthereckoning.onrender.com" data-w="860" data-h="660">
       <header class="game-head">
         <h3 class="display-sm" id="reck-title">Kylander 2: The Reckoning</h3>
-        <p class="game-kind">2025. One or two players, Holy Ground included</p>
+        <p class="game-kind">2025. A 16-bit fighting game for one or two players, Holy Ground included</p>
       </header>
       <div class="game-stage" data-stage>
         <div class="game-poster" data-poster>
@@ -463,7 +595,7 @@
           <div><dt>Start</dt><dd><kbd>Enter</kbd>, then <kbd>1</kbd> one player or <kbd>2</kbd> two players</dd></div>
           <div><dt>Fighter</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
           <div><dt>One player</dt><dd><kbd>&larr;</kbd><kbd>&rarr;</kbd> move, <kbd>&uarr;</kbd> jump, <kbd>&darr;</kbd> duck, <kbd>Space</kbd> strike</dd></div>
-          <div><dt>Two players</dt><dd>P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> here; player 2 opens the game in a <a href="https://kylanderthereckoning.onrender.com" target="_blank" rel="noopener">second window<span class="sr-only"> (opens in a new tab)</span></a> and uses arrows + <kbd>Enter</kbd></dd></div>
+          <div><dt>Two players</dt><dd>P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> here; player 2 opens the game on a second computer and uses arrows + <kbd>Enter</kbd></dd></div>
         </dl>
         <div class="game-links">
           <button class="link-arrow" type="button" data-fullscreen hidden>Full screen</button>
@@ -473,45 +605,6 @@
       </div>
       <p class="game-mobile-note">Keyboard required. Best on a laptop or desktop.</p>
     </article>
-
-    <article class="game game-strategy" id="play-strategy" aria-labelledby="strat-title" data-embed="strategy" data-src="game/index.html" data-w="1280" data-h="760">
-      <header class="game-head">
-        <h3 class="display-sm" id="strat-title" data-game-title>Kylander: The Long Gathering</h3>
-        <p class="game-kind">New. Strategy across the centuries</p>
-      </header>
-      <div class="game-stage" data-stage>
-        <div class="game-poster game-poster-strat" data-poster>
-          <canvas class="eras-canvas" data-eras aria-hidden="true"></canvas>
-          <div class="eras" aria-hidden="true">
-            <span>1592</span><span>1789</span><span>1998</span><span>2017</span><span>2027</span>
-          </div>
-          <div class="game-poster-copy">
-            <button class="btn btn-solid" type="button" data-load>
-              <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
-              <span>Load the campaign</span>
-            </button>
-            <p class="game-note">Raise a clan, hold the high ground, and take the Game from the Highlands to a reunion in the rain. Runs right here in the page.</p>
-          </div>
-        </div>
-        <div class="game-offline" data-offline hidden>
-          <canvas class="eras-canvas" data-eras aria-hidden="true"></canvas>
-          <div class="offline-copy">
-            <p class="trailer-status"><span class="dot" aria-hidden="true"></span>Coming online</p>
-            <p class="offline-title">The campaign is still being forged</p>
-            <p class="offline-note">Centuries take a while. Check back soon; it will load right here.</p>
-          </div>
-        </div>
-        <div class="game-frame" data-frame hidden></div>
-      </div>
-      <div class="game-foot">
-        <p class="game-foot-note">Mouse first, keyboard for the rest. Click inside the game to give orders.</p>
-        <div class="game-links">
-          <button class="link-arrow" type="button" data-fullscreen hidden>Full screen</button>
-          <a class="link-arrow link-ext" href="game/index.html" target="_blank" rel="noopener" data-strat-link>Open on its own<span class="sr-only"> (opens in a new tab)</span></a>
-        </div>
-      </div>
-    </article>
-    </div>
   </div>
 </section>
 
@@ -520,7 +613,7 @@
   <div class="wrap">
     <div class="merch-head">
       <h2 class="display" id="merch-title">Merchandise</h2>
-      <p class="merch-intro">Collect the whole clan. Light-up eyes, real swords in plastic, every one compatible with Kylander: The Reckoning. <strong>Not available in any store. Or at all.</strong></p>
+      <p class="merch-intro">Collect the whole clan. Light-up eyes, plastic swords that look real, and every one compatible with Kylander: The Long Gathering. <strong>Not available in any store. Or at all.</strong></p>
     </div>
     <ul class="pegwall">
       <li class="peg" style="--tilt:-3deg">
@@ -533,22 +626,22 @@
         <p class="merch-status">Sold out since 1592.</p>
       </li>
       <li class="peg" style="--tilt:2.5deg">
-        <button class="figure-card" type="button" data-figure="1" data-full="img/merch/figure-kylander-deluxe.jpg" data-name="The Kylander, Deluxe Edition" data-line="Now with a second sword he will also lose." data-status="Limited to one. There can be maybe some.">
+        <button class="figure-card" type="button" data-figure="1" data-full="img/merch/figure-kylander-deluxe.jpg" data-name="The Kylander, Deluxe Edition" data-line="Now with a second sword he will also lose." data-status="Limited to one per immortal.">
           <img src="img/merch/figure-kylander-deluxe-600.jpg" alt="Deluxe carded figure with an orange logo: the Kylander in a leather duster with two swords, a spare coat and a scrap of tartan" loading="lazy" decoding="async" width="600" height="900">
           <span class="sr-only">View The Kylander, Deluxe Edition larger</span>
         </button>
         <h3>The Kylander, Deluxe Edition</h3>
         <p class="merch-line">Now with a second sword he will also lose.</p>
-        <p class="merch-status">Limited to one. There can be maybe some.</p>
+        <p class="merch-status">Limited to one per immortal.</p>
       </li>
       <li class="peg" style="--tilt:-1.5deg">
-        <button class="figure-card" type="button" data-figure="2" data-full="img/merch/figure-potzer.jpg" data-name="The Potzer" data-line="Coat detaches. Sunglasses do not." data-status="Ships at night. Indoors.">
+        <button class="figure-card" type="button" data-figure="2" data-full="img/merch/figure-potzer.jpg" data-name="The Potzer" data-line="Coat detaches. Sunglasses do not." data-status="Ships after the last hand is dealt.">
           <img src="img/merch/figure-potzer-600.jpg" alt="Carded action figure: the Potzer, bald, glowing round glasses, black coat and sneakers, with a spare long coat in the blister" loading="lazy" decoding="async" width="600" height="900">
           <span class="sr-only">View The Potzer larger</span>
         </button>
         <h3>The Potzer</h3>
         <p class="merch-line">Coat detaches. Sunglasses do not.</p>
-        <p class="merch-status">Ships at night. Indoors.</p>
+        <p class="merch-status">Ships after the last hand is dealt.</p>
       </li>
       <li class="peg" style="--tilt:3deg">
         <button class="figure-card" type="button" data-figure="3" data-full="img/merch/figure-darichris.jpg" data-name="Darichris" data-line="Includes bread, wine, more wine, and a chess board he will beat you on." data-status="Only sold on Holy Ground.">
@@ -560,19 +653,19 @@
         <p class="merch-status">Only sold on Holy Ground.</p>
       </li>
       <li class="peg" style="--tilt:-2deg">
-        <button class="figure-card" type="button" data-figure="4" data-full="img/merch/figure-josh-jackson.jpg" data-name="Josh Jackson, Man of Action" data-line="Two helmets. Zero caution." data-status="Arrives through the front door. On a motorcycle.">
+        <button class="figure-card" type="button" data-figure="4" data-full="img/merch/figure-josh-jackson.jpg" data-name="Josh Jackson, Man of Action" data-line="Two helmets. Zero caution." data-status="Last seen doing ninety on 99W.">
           <img src="img/merch/figure-josh-jackson-600.jpg" alt="Carded action figure: Josh Jackson, Man of Action, in a red flannel shirt and jeans with a sword, two motorcycle helmets, a leather jacket, a pipe and a chess board" loading="lazy" decoding="async" width="600" height="900">
           <span class="sr-only">View Josh Jackson, Man of Action larger</span>
         </button>
         <h3>Josh Jackson, Man of Action</h3>
         <p class="merch-line">Two helmets. Zero caution.</p>
-        <p class="merch-status">Arrives through the front door. On a motorcycle.</p>
+        <p class="merch-status">Last seen doing ninety on 99W.</p>
       </li>
     </ul>
     <div class="also-not">
       <h3>Also not available</h3>
       <ul>
-        <li><b>The Badventist&rsquo;s Sabbath wine glass.</b> Holds one more than it should.</li>
+        <li><b>The Badventist&rsquo;s wine glass.</b> Holds one more than it should.</li>
         <li><b>A pot of yellow tulips.</b> Water daily. Do not ask why.</li>
         <li><b>Woodstock&rsquo;s Pizza apron, 1998.</b> Still smells like a double shift.</li>
         <li><b>Cauthorn Hall room key.</b> Opens nothing. Remembers everything.</li>
@@ -598,7 +691,7 @@
         <div><dt>The Dark Quickening <span>Phenomenon</span></dt><dd>Slow, quiet and cumulative. First symptoms include trouble sleeping and avoiding mirrors. <a href="#quickening">See the demonstration.</a></dd></div>
         <div><dt>Holy Ground <span>Rule</span></dt><dd>Consecrated soil, where no immortal may fight. Darichris lives on it, brews on it, and gives advice on it, whether you ask or not.</dd></div>
         <div><dt>The Watchers <span>Order</span></dt><dd>Mortals who observe immortals and write everything down. One of them narrated an entire documentary. He used the word &ldquo;tapestry&rdquo;.</dd></div>
-        <div><dt>The Millennial Acolytes <span>Faction</span></dt><dd>A horde of younger immortals who followed a long-coated legend into a warehouse in Los Angeles. Issue #1 dealt with them. It did not deal with what came after.</dd></div>
+        <div><dt>The Millennial Acolytes <span>Faction</span></dt><dd>A horde of younger immortals who followed a long-coated legend to that convention hotel by LAX. Issue #1 dealt with them. It did not deal with what came after.</dd></div>
         <div><dt>Sh*thead <span>Card game</span></dt><dd>The official card game of Clan Cauthorn. Tens are clear, twos reset, and the rules have been disputed at every table since 2017.</dd></div>
       </dl>
     </details>
@@ -615,7 +708,7 @@
       <div>
         <p class="foot-h">Watch</p>
         <ul>
-          <li><a href="#trailer">Founders Legacy trailer</a></li>
+          <li><a href="#trailer">The Reunion, the trailer</a></li>
           <li><a href="#the-kylander-2017">The Kylander (2017)</a></li>
           <li><a href="#watchers-tale">A Watcher&rsquo;s Tale (2023)</a></li>
         </ul>
@@ -631,8 +724,8 @@
       <div>
         <p class="foot-h">Play</p>
         <ul>
+          <li><a href="#game">Kylander: The Long Gathering</a></li>
           <li><a href="#play-reckoning">Kylander 2: The Reckoning</a></li>
-          <li><a href="#play-strategy" data-game-title-link>Kylander: The Long Gathering</a></li>
           <li><a href="https://github.com/Benergy80/Kylander" target="_blank" rel="noopener">Source on GitHub<span class="sr-only"> (opens in a new tab)</span></a></li>
         </ul>
       </div>
@@ -641,9 +734,15 @@
   </div>
 </footer>
 
-<dialog class="modal" id="trailer-modal" aria-label="Founders Legacy trailer">
-  <button class="modal-close" type="button" data-close><span class="sr-only">Close trailer</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+<dialog class="modal" id="trailer-modal" aria-label="Video player">
+  <button class="modal-close" type="button" data-close><span class="sr-only">Close the video</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <div class="modal-body" data-modal-body></div>
+  <div class="modal-extra" data-modal-extra hidden>
+    <button class="reader-nav modal-prev" type="button" data-modal-prev><span class="sr-only">Previous commercial</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <p class="modal-cap"><span class="modal-cap-t" data-modal-title></span> <span class="modal-cap-n" data-modal-count></span></p>
+    <a class="link-arrow modal-game" href="#game" data-modal-game hidden>Play the game</a>
+    <button class="reader-nav modal-next" type="button" data-modal-next><span class="sr-only">Next commercial</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+  </div>
 </dialog>
 
 <dialog class="figure-view" id="figure-view" aria-label="Merchandise, larger view">
@@ -656,7 +755,7 @@
         <p class="fv-name" data-fv-name></p>
         <p class="fv-line" data-fv-line></p>
         <p class="fv-status" data-fv-status></p>
-        <p class="fv-note">Not available in any store. Or at all.</p>
+        <p class="fv-note">Mint on card. Never opened. Never made.</p>
       </figcaption>
     </figure>
     <button class="reader-nav fv-next" type="button" data-fv-next><span class="sr-only">Next figure</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>

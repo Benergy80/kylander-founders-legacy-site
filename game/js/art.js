@@ -686,7 +686,7 @@ function eraBuildStyle(era) {
     paris: { wall: 'plaster', wallC: '#d6cbb0', roof: 'slate', roofC: '#4c5868', win: '#1f2630', winLit: '#f0c060', door: '#3a2a20' },
     campus: { wall: 'brick', wallC: '#8e3b2e', roof: 'flat', roofC: '#5e5e60', win: '#2a3440', winLit: '#ffe6a0', door: '#2a2a2a', trim: '#e8e4da' },
     hotel: { wall: 'stucco', wallC: '#cbb796', roof: 'flat', roofC: '#8a8782', win: '#1a3a48', winLit: '#a0e0ff', door: '#2a6a7a' },
-    reunion: { wall: 'modern', wallC: '#2e323c', roof: 'dark', roofC: '#1c1e24', win: '#141820', winLit: '#ffd38a', door: '#111' },
+    reunion: { wall: 'modern', wallC: '#454b58', roof: 'dark', roofC: '#2c3039', win: '#1a2130', winLit: '#ffd38a', door: '#151515' },
   }[era];
 }
 A.eraBuildStyle = eraBuildStyle;
@@ -874,6 +874,17 @@ function drawEnemyBuilding(c, P, era, kind, owner, W, FH, R, team) {
       P.rect(6, 13, W - 12, 6, '#b3242b'); P.rect(8, 15, W - 16, 2, '#f0e0c0');
       P.rect(W / 2 - 5, baseY - 10, 10, 9, '#1a1a20'); P.rect(W / 2 - 4, baseY - 9, 8, 7, '#2a3a4a');
       P.rect(W / 2 - 3, baseY - 2, 6, 2, '#b3242b');
+      break;
+    }
+    case 'outpost': {
+      // the enemy commander's forward camp: a dark canvas lean-to under a red war banner
+      for (let y = 12; y < baseY - 2; y++) {
+        const inset = Math.max(0, Math.floor((y - 12) * -0.2 + 3));
+        for (let x = 2 + inset; x < W - 2 - inset; x++) P.px(x, y, ((x + y) % 7 < 1) ? '#3a2a22' : (y < 15 ? '#5a2a26' : '#4a3a30'));
+      }
+      P.rect(W / 2 - 3, baseY - 8, 6, 6, '#120c0a');
+      P.rect(3, 2, 1, baseY - 4, '#2a2018'); P.rect(4, 3, 7, 5, '#b3242b'); P.rect(4, 8, 5, 1, '#7a161c');
+      P.rect(W - 7, baseY - 6, 4, 3, '#6a5a40'); P.rect(W - 6, baseY - 7, 2, 1, '#e0a040');
       break;
     }
     case 'van': {

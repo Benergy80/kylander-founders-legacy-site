@@ -53,7 +53,7 @@ p { max-width: 64ch; }
   font-family: var(--ui); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .07em; font-stretch: normal;
 }
 .btn { min-height: 48px; padding: 0 22px; }
-.btn-sm { font-size: 14px; min-height: 38px; }
+.btn-sm { font-size: 14px; min-height: 44px; }
 .head-nav a { font-size: 15px; }
 .link-arrow { font-size: 14px; }
 .foot li a, .foot li button { font: 500 19px/1.3 var(--body); text-transform: none; letter-spacing: 0; }
@@ -62,15 +62,15 @@ p { max-width: 64ch; }
 .hero-kicker, .billing-top, .stranger-kicker, .game-kind, .foot-h, .codex-list dt span, .trailer-status, .menu-foot, .sec-meta, .codex-sub {
   font-family: var(--body); font-style: italic; font-weight: 500; font-size: 19px; letter-spacing: 0; text-transform: none; font-stretch: normal;
 }
-.hero-kicker { font-size: 20px; color: var(--t1); }
-.stranger-kicker { color: var(--red-ink); font-size: 21px; }
+.hero-kicker { font-size: 20px; color: var(--t1); text-wrap: balance; }
+.stranger-kicker { color: var(--red-text, #e85c64); font-size: 21px; }
 .foot-h { font-style: normal; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .07em; color: var(--t3); }
 .sec-meta { font: 900 2.4rem/1 var(--display); font-style: normal; color: var(--t3); }
 .codex-list dt span { font-size: 16px; color: var(--t3); }
 .menu-num { font: 700 20px/1 var(--body); color: var(--red-ink); }
 
 /* billing block: Grenze, the film convention of small condensed caps */
-.billing-block { font: 500 clamp(11.5px, .82vw, 13px)/1.45 var(--body); text-transform: uppercase; letter-spacing: .05em; font-stretch: normal; }
+.billing-block { font: 500 clamp(13px, .9vw, 14px)/1.5 var(--body); text-transform: uppercase; letter-spacing: .05em; font-stretch: normal; color: var(--t2); }
 .billing-block b { font-weight: 700; color: var(--t1); }
 
 /* ---------- reading text, pull quotes ---------- */
@@ -96,21 +96,30 @@ kbd { font: 600 .8em/1 var(--body); }
 .eras { font: 800 clamp(1.4rem, 3vw, 2.8rem)/1 var(--display); color: rgba(169, 198, 226, .55); }
 .game:not(.is-active) .eras { font-size: clamp(1.1rem, 2vw, 1.9rem); }
 
-/* ---------- the blade cut on major headings (mirrors the KYLANDER wordmark) ---------- */
-.bladed { display: grid; position: relative; width: fit-content; max-width: 100%; }
+/* ---------- the blade cut on major headings (mirrors the KYLANDER wordmark) ----------
+   One diagonal sword stroke at a fixed 8 degrees, whatever the heading's width, so it can never sit flat
+   like a strikethrough. js/site.js measures each heading and sets --cut-l / --cut-r (where the stroke
+   crosses x = -10% and x = 110%), --cut-y and --cut-len. The upper half slips up and to the left along the
+   cut, leaving a hairline gap, and a thin tapered glint overshoots both ends of the word. */
+.bladed { display: grid; position: relative; width: fit-content; max-width: 100%; --cut-l: 78%; --cut-r: 30%; --cut-y: 54%; --cut-len: 116%; --gap: .012em; }
 .bladed > .blade-a, .bladed > .blade-b { grid-area: 1 / 1; }
-.blade-b { clip-path: polygon(0 70%, 100% 36%, 100% 100%, 0 100%); }
-.blade-a { clip-path: polygon(0 0, 100% 0, 100% 36%, 0 70%); transform: translate(-.04em, -.06em); }
-.blade-seam, .blade-seam::after { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.blade-b { clip-path: polygon(-10% calc(var(--cut-l) + var(--gap)), 110% calc(var(--cut-r) + var(--gap)), 110% 150%, -10% 150%); }
+.blade-a { clip-path: polygon(-10% -50%, 110% -50%, 110% calc(var(--cut-r) - var(--gap)), -10% calc(var(--cut-l) - var(--gap))); transform: translate(-.05em, -.03em); }
 .blade-seam {
-  background: linear-gradient(90deg, rgba(227, 242, 255, 0), rgba(227, 242, 255, .9) 18%, #fff 50%, rgba(227, 242, 255, .9) 82%, rgba(227, 242, 255, 0));
-  clip-path: polygon(0 calc(70% - 1px), 100% calc(36% - 1px), 100% calc(36% + 1px), 0 calc(70% + 1px));
-  opacity: .4;
+  position: absolute; left: calc(50% - var(--cut-len) / 2); top: var(--cut-y); width: var(--cut-len); height: max(1px, .014em);
+  margin-top: max(-.5px, -.007em); pointer-events: none; transform: rotate(-8deg);
+  background: linear-gradient(90deg, rgba(227, 242, 255, 0) 0%, rgba(227, 242, 255, .55) 16%, #fff 46%, rgba(227, 242, 255, .55) 78%, rgba(227, 242, 255, 0) 100%);
+  opacity: .42;
 }
-.blade-seam::after {
-  content: ""; left: 0; right: 0;
-  background: linear-gradient(90deg, rgba(255, 120, 80, 0), rgba(255, 110, 70, .55) 40%, rgba(255, 110, 70, .55) 60%, rgba(255, 120, 80, 0));
-  clip-path: polygon(0 calc(70% + 1px), 100% calc(36% + 1px), 100% calc(36% + 2px), 0 calc(70% + 2px));
+/* the stroke lands when the heading scrolls in: the glint draws left to right, then the top half slips */
+.cut-anim .bladed .blade-a { transition: transform .6s var(--ease) .16s; }
+.cut-anim .bladed:not(.is-cut) .blade-a { transform: none; }
+.cut-anim .bladed:not(.is-cut) .blade-seam { clip-path: inset(0 100% 0 0); }
+.cut-anim .bladed.is-cut .blade-seam { animation: blade-slash 1.1s var(--ease) both; }
+@keyframes blade-slash {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  26% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: .42; }
 }
 
 /* ---------- tablets ---------- */

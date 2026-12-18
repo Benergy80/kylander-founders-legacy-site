@@ -101,7 +101,7 @@ function countUnits(G, owner, pred) { let n = 0; for (const e of G.ents) if (e.a
 
 // ==================================================================== M1 ====
 const M1 = {
-  thumb: [20, 19], id: 'm1', era: 'highlands', name: 'First Death', date: '1592',
+  thumb: [20, 19], id: 'm1', era: 'highlands', name: 'First Death', date: '1592', mercy: true,
   heroes: ['kylander'],
   blurb: 'A glen of standing stones. A man who should have stayed dead. A raider who wants his head.',
   briefing: [
@@ -111,6 +111,12 @@ const M1 = {
   ],
   goals: ['Gather Quickening and raise a Training Yard', 'Take the Raider Chieftain’s head'],
   reward: { items: ['claymore'], text: "Chieftain's Claymore" },
+  // the enemy commander: raids when it has the numbers, where you are thinnest, and runs when beaten
+  commander: {
+    name: 'Raiders', units: ['raider', 'raider', 'raider_archer'], sites: ['raider_tent'], rally: [38, 11],
+    firstAttack: 210, outpost: 'Raider Camp', buildSites: [[34, 10], [43, 10], [30, 14]],
+    onAttack(G) { G.raidT = -1; }, until: (G) => !(G.chief && G.chief.alive),
+  },
   build(G) {
     const m = MB('highlands', 46, 34, 1592);
     m.rect(0, 0, 45, 33, T.GROUND);
@@ -177,40 +183,61 @@ const M1 = {
     // tutorial hints
     if (!tut.skipped && !G.cine && !G.pendingWin && !G.over && G.chief && G.chief.alive) {
       const stone = G.ents.find((e) => e.kind === 'stone' && e.alive && e.tx === 11 && e.ty === 23) || G.ents.find((e) => e.kind === 'stone' && e.alive);
-      const hint = (text, target, keyHint) => { G.hint = { text, target, keyHint, step: tut.step }; };
+      // every step has words for a mouse and words for a finger
+      const hint = (text, target, keyHint, touchText, touchKey) => { G.hint = { text, target, keyHint, step: tut.step, touchText, touchKey }; };
       switch (tut.step) {
-        case 0: hint('Drag a box around your three Crofters, then right-click a glowing Standing Stone to gather Quickening.', stone, 'Drag to select · Right-click to order');
+        case 0: hint('Drag a box around your three Crofters, then right-click a glowing Standing Stone to gather Quickening.', stone, 'Drag to select · Right-click to order',
+          'Long-press and drag a box around your three Crofters (or tap one), then tap a glowing Standing Stone to gather Quickening.', 'Long-press, drag · then tap the stone');
           if (gatherers >= 2) { tut.step = 1; K.audio.sfx('objective'); } break;
-        case 1: hint('Quickening pays for everything. Click your Bothy and train another Crofter.', hq, 'Q = Train Crofter');
+        case 1: hint('Quickening pays for everything. Click your Bothy and train another Crofter.', hq, 'Q = Train Crofter',
+          'Quickening pays for everything. Tap your Bothy, then the Crofter button at the bottom right.', 'Tap the Bothy, then Crofter');
           if (hq && (hq.queue.length || countUnits(G, 0, (u) => u.worker) >= 4)) { tut.step = 2; K.audio.sfx('objective'); } break;
-        case 2: hint('Select a Crofter, press B to build, then W for a Training Yard. Click open ground near the Bothy.', null, 'B, then W, then click');
-          if (yard) { tut.step = 3; K.audio.sfx('objective'); } break;
-        case 3: hint(yardDone ? (G.pop >= G.popCap ? 'Out of room! Select a Crofter, press B then Q to raise a Croft: six more kin.' : 'Click the Training Yard and train three Clansmen (Q). Bowmen (W) shoot from range.') : 'Your Crofter is building the Training Yard. More hands build faster: right-click it with others.', G.ents.find((e) => e.alive && e.type === 'barracks' && e.owner === 0), yardDone ? (G.pop >= G.popCap ? 'B, then Q = Croft' : 'Q = Clansman · W = Bowman') : 'Right-click the site to help');
+        case 2: {
+          const cost = K.costOf('barracks');
+          const short = G.res.qe < cost ? 'A Training Yard costs ' + cost + ' Quickening and you have ' + Math.floor(G.res.qe) + '. Your Crofters are bringing more in: give them a few seconds. ' : '';
+          hint(short ? short + 'Then select a Crofter, press B, then W.' : 'Select a Crofter, press B to build, then W for a Training Yard. Click open ground near the Bothy.', null, 'B, then W, then click',
+            short ? short + 'Then tap a Crofter, Build, Training Yard.' : 'Tap a Crofter, then Build, then Training Yard, then tap open ground near the Bothy.', 'Crofter · Build · Training Yard · tap the ground');
+          if (yard) { tut.step = 3; K.audio.sfx('objective'); }
+          break;
+        }
+        case 3: {
+          const full = G.pop >= G.popCap;
+          hint(yardDone ? (full ? 'Out of room! Select a Crofter, press B then Q to raise a Croft: six more kin.' : 'Click the Training Yard and train three Clansmen (Q). Bowmen (W) shoot from range.') : 'Your Crofter is building the Training Yard. More hands build faster: right-click it with others.', G.ents.find((e) => e.alive && e.type === 'barracks' && e.owner === 0), yardDone ? (full ? 'B, then Q = Croft' : 'Q = Clansman · W = Bowman') : 'Right-click the site to help',
+            yardDone ? (full ? 'Out of room! Tap a Crofter, then Build, then Croft: six more kin.' : 'Tap the Training Yard and train three Clansmen (bottom right). Bowmen shoot from range.') : 'Your Crofter is building the Training Yard. More hands build faster: select another Crofter and tap the site.', yardDone ? (full ? 'Crofter · Build · Croft' : 'Training Yard · Clansman ×3') : 'Tap the site with Crofters selected');
           if (melee + ranged >= 3) { tut.step = 4; tut.t = 0; K.audio.sfx('objective'); } break;
-        case 4: hint('Immortals do not stay down. When one falls, only a hero can take his head. Raiders will test you first: hold your ground near the Bothy.', null, 'A + click = attack-move');
+        }
+        case 4: hint('Immortals do not stay down. When one falls, only a hero can take his head. Raiders will test you first: hold your ground near the Bothy.', null, 'A + click = attack-move · F2 = select your army',
+          'Immortals do not stay down. When one falls, only a hero can take his head. Raiders will test you first: hold your ground near the Bothy.', 'ARMY selects every fighter');
           if (tut.t > 14 || G.raidT < 0) { tut.step = 5; K.audio.sfx('objective'); } break;
         case 5: {
           const c = G.chief && G.chief.alive ? G.chief : null;
-          hint('The Chieftain waits in his camp to the north-east. He only wants The Kylander, but when he is hurt his kin come running: bring your Clansmen to hold them off. Let The Kylander do the Chieftain himself for a clean Quickening; if anyone else draws his blood, it turns dark.', c, 'Q = Lightning Lunge · A + click = attack-move');
+          const body = 'The Chieftain waits in his camp to the north-east. He only wants The Kylander, but when he is hurt his kin come running: bring your Clansmen to hold them off. Let The Kylander do the Chieftain himself for a clean Quickening; if anyone else draws his blood, it turns dark.';
+          hint(body, c, 'Q = Lightning Lunge · A + click = attack-move', body, 'ARMY, then tap near the camp · Lunge button');
           if (c && c.downed) tut.step = 6;
           break;
         }
         case 6: {
           const c = G.chief && G.chief.alive ? G.chief : null;
-          hint('He is down, but he will get up in seconds. Select The Kylander and right-click the fallen Chieftain: taking a head is always your call.', c, 'Right-click the fallen Chieftain');
+          hint('He is down, but he will get up in seconds. Select The Kylander and right-click the fallen Chieftain: taking a head is always your call.', c, 'Right-click the fallen Chieftain',
+            'He is down, but he will get up in seconds. Tap The Kylander, then tap the fallen Chieftain: taking a head is always your call.', 'Tap the Kylander, then the fallen Chieftain');
           if (c && !c.downed) tut.step = 5;
           break;
         }
         default: G.hint = null;
       }
     } else G.hint = null;
-    // raids
-    G.raidT -= dt;
-    if (G.raidT <= 0 && G.chief && G.chief.alive) {
-      G.raidN = (G.raidN || 0) + 1;
-      const list = G.raidN === 1 ? ['raider', 'raider', 'raider', 'raider'] : G.raidN === 2 ? ['raider', 'raider', 'raider', 'raider', 'raider_archer', 'raider_archer'] : ['raider', 'raider', 'raider', 'raider', 'raider', 'raider_archer', 'raider_archer'];
-      wave(G, list, { x: W(33), y: W(13) }, hq ? { x: hq.x, y: hq.y } : G.startPos, { msg: 'Raiders are coming down the old track!' });
-      G.raidT = G.raidN === 1 ? 150 : 140;
+    // the first raid comes at 1:30 whatever you are doing, announced fifteen seconds before (the tutorial
+    // promises it); after that the enemy commander picks its own moments
+    if (G.chief && G.chief.alive && !G.over) {
+      if (!G.firstRaid && G.time >= 75) {
+        G.firstRaid = 'warned';
+        K.alert('Raiders are gathering on the old track. They will hit the Bothy in fifteen seconds: pull your people in close.', W(33), W(13), 0, true);
+        K.say('kylander', 'The Kylander', 'Here they come. Stay near the Bothy.', 4);
+      } else if (G.firstRaid === 'warned' && G.time >= 90) {
+        G.firstRaid = 'sent'; G.raidT = -1;
+        const us = wave(G, ['raider', 'raider', 'raider'], { x: W(33), y: W(13) }, hq ? { x: hq.x, y: hq.y } : G.startPos, { msg: 'The first raid: three raiders down the old track, straight at the Bothy!' });
+        if (K.commander) K.commander.adopt(G, us, hq ? { x: hq.x, y: hq.y } : G.startPos);
+      }
     }
   },
   on: {
@@ -241,6 +268,12 @@ const M2 = {
   ],
   goals: ['Keep the Bell Tower standing until dawn', 'Optional: take the Marquis’s head'],
   reward: { items: ['scarf'], text: 'Tartan Scarf', bonus: { marquis: 'rapier' } },
+  // the story waves keep their timing; the commander chooses which bridge (the one you guard worse),
+  // pulls broken waves back across the river, and between waves sends small parties after your porters
+  commander: {
+    name: 'Hired blades', units: ['blade', 'blade', 'fusilier'], sites: ['recruit_post'], rally: [30, 13],
+    rate: 0.5, cap: -2, firstAttack: 140, outpost: 'Recruiting Post', buildSites: [[23, 12], [36, 12], [50, 12]],
+  },
   build(G) {
     const m = MB('paris', 60, 42, 1789);
     m.rect(0, 0, 59, 41, T.GROUND);
@@ -319,11 +352,20 @@ const M2 = {
       let list = w.list.slice();
       if (G.marquisDead) list = list.slice(0, Math.max(2, list.length - 2));
       if (w.marquis && G.marquisDead) list = list.filter((x) => x !== 'marquis');
-      const from = w.b === 2 ? null : { x: G.bridges[w.b].x, y: G.bridges[w.b].y - 6 * TILE };
+      // which bridge: whichever south end you are guarding worse
+      let b = w.b, thin = false;
+      if (b !== 2 && K.commander) {
+        const ends = G.bridges.map((p) => ({ x: p.x, y: p.y + 9 * TILE }));
+        b = K.commander.weakest(G, ends, 8);
+        thin = K.commander.playerStrength(G, ends[b].x, ends[b].y, 8 * TILE) < K.commander.playerStrength(G, ends[1 - b].x, ends[1 - b].y, 8 * TILE);
+      }
+      const from = b === 2 ? null : { x: G.bridges[b].x, y: G.bridges[b].y - 6 * TILE };
       const target = G.bell && G.bell.alive ? { x: G.bell.x, y: G.bell.y } : G.startPos;
+      const side = b ? 'east' : 'west';
       if (from) {
-        const us = wave(G, list, from, target, { msg: w.marquis ? 'The Marquis rides out across the east bridge!' : 'Hired blades are crossing the ' + (w.b ? 'east' : 'west') + ' bridge.' });
+        const us = wave(G, list, from, target, { msg: (w.marquis ? 'The Marquis rides out across the ' + side + ' bridge' : 'Hired blades are crossing the ' + side + ' bridge') + (thin ? ', where your line is thinnest.' : '.') });
         const mq = us.find((u) => u.type === 'marquis'); if (mq) { G.marquis = mq; K.say(null, 'The Marquis', 'Burn the tower. Bring me the monk’s friends. Heads first.', 5); }
+        if (K.commander) K.commander.adopt(G, us, target);
       } else {
         wave(G, list.slice(0, 4), { x: G.bridges[0].x, y: G.bridges[0].y - 6 * TILE }, target, { msg: 'The last push. Both bridges!' });
         wave(G, list.slice(4), { x: G.bridges[1].x, y: G.bridges[1].y - 6 * TILE }, target, { silent: true });
@@ -356,6 +398,13 @@ const M3 = {
   ],
   goals: ['Hold two of the three ley stones for 2:00 in total', 'Optional: take the Rush Chair’s head'],
   reward: { items: ['sneakers'], text: 'Black-and-White Sneakers', bonus: { rush: 'ledger' } },
+  // the frat goes for whichever ley stone you hold most weakly (or an unclaimed one), sits on it, and
+  // rushes Cauthorn when it is left open
+  commander: {
+    name: 'Frat brothers', units: ['pledge', 'pledge', 'slinger', 'varsity'], sites: ['frathouse'], rally: [31, 8],
+    firstAttack: 55, outpost: 'Rush Table', buildSites: [[24, 7], [36, 7], [12, 6], [50, 6]],
+    extraTargets: (G) => G.leys.filter((l) => l.owner !== 1).map((l) => ({ x: l.x, y: l.y, value: l.owner === 0 ? 5 : 2.5, label: l.name, hold: true })),
+  },
   build(G) {
     const m = MB('campus', 62, 44, 1994);
     m.rect(0, 0, 61, 43, T.GROUND);
@@ -418,26 +467,9 @@ const M3 = {
   update(G, dt) {
     const held = G.leys.filter((l) => l.owner === 0).length;
     if (held >= 2) G.holdT += dt;
-    const o = getObj(G, 'hold'); o.progress = K.fmtTime(G.holdT) + ' / 2:00' + (held >= 2 ? '  (holding)' : '');
+    const o = getObj(G, 'hold'); o.progress = K.fmtTime(G.holdT) + ' / 2:00' + (held >= 2 ? ' · holding' : '');
     if (G.holdT >= 120) { complete(G, 'hold'); K.winMission('The ley stones settle. Freshman year: passed. Roommate: acquired. Sunglasses: still on.'); }
-    G.retakeT -= dt;
-    if (G.retakeT <= 0) {
-      G.retakeT = 42;
-      const mine = G.leys.filter((l) => l.owner === 0 || l.prog > 0.3);
-      if (mine.length) {
-        const tgt = mine.sort((a, b) => a.y - b.y)[0];
-        const n = Math.min(6, 2 + Math.floor(G.time / 90));
-        const list = []; for (let i = 0; i < n; i++) list.push(['pledge', 'varsity', 'slinger', 'pledge'][i % 4]);
-        const us = wave(G, list, { x: W(30), y: W(7) }, { x: tgt.x, y: tgt.y }, { msg: 'The frat is marching on ' + tgt.name + '.' });
-        for (const u of us) u.order.seek = false;
-      }
-    }
-    G.raidT -= dt;
-    if (G.raidT <= 0) {
-      G.raidT = 95;
-      const hq = playerHQ(G);
-      wave(G, ['pledge', 'pledge', 'slinger', 'varsity'], { x: W(48), y: W(8) }, hq ? { x: hq.x, y: hq.y } : G.startPos, { msg: 'Pledges from Greek Row are rushing Cauthorn Hall. Literally.' });
-    }
+    // retakes and raids on Cauthorn are the enemy commander's call now (ai.js)
     G.hint = null;
   },
   on: {
@@ -460,6 +492,11 @@ const M4 = {
   ],
   goals: ['Shut down the three Panel Rooms', 'Take the Long Coat’s head'],
   reward: { items: ['duster'], text: 'Long Brown Duster' },
+  commander: {
+    name: 'Fans', units: ['fanboy', 'fanboy', 'younger', 'propgunner'], sites: ['panelroom'], rally: [31, 12],
+    firstAttack: 80, outpost: 'Bootleg Merch Booth', buildSites: [[23, 12], [38, 12], [20, 26]],
+    until: (G) => !G.panels.some((p) => p.alive),
+  },
   build(G) {
     const m = MB('hotel', 62, 44, 2017);
     m.rect(0, 0, 61, 43, T.GROUND);
@@ -546,13 +583,7 @@ const M4 = {
         K.say(null, 'Uncredited', 'Two strangers in leather step out of the elevator. They do not give their names.', 5);
       }
     }
-    G.raidT -= dt;
-    if (G.raidT <= 0 && left > 0) {
-      G.raidT = 100;
-      const p = K.pick(G.panels.filter((x) => x.alive));
-      const hq = playerHQ(G);
-      wave(G, ['younger', 'fanboy', 'fanboy', 'propgunner'], { x: p.x, y: p.y + 60 }, hq ? hq : G.startPos, { msg: 'A panel has let out. Fans incoming.' });
-    }
+    // raids while the panels run are the enemy commander's call now (ai.js)
     G.hint = null;
 
   },
@@ -580,6 +611,11 @@ const M5 = {
   ],
   goals: ['Question the four suspects', 'Unmask the killer and take his head'],
   reward: { items: [], text: '' },
+  commander: {
+    name: 'Hooded figures', units: ['muscle', 'hooded', 'lookout', 'muscle'], sites: ['van'], rally: [28, 9],
+    firstAttack: 80, outpost: 'Hooded Camp', buildSites: [[24, 4], [40, 9], [12, 9]],
+    until: (G) => G.elder && !G.elder.alive,
+  },
   build(G) {
     const m = MB('reunion', 64, 46, 2027);
     m.rect(0, 0, 63, 45, T.GROUND);
@@ -639,7 +675,7 @@ const M5 = {
     for (const w of G.ents.filter((e) => e.worker)) K.autoGather(w);
   },
   start(G) {
-    obj(G, 'q', 'Question the four suspects (right-click one with a hero)', { progress: '0/4' });
+    obj(G, 'q', 'Question the four suspects (select a hero, then right-click a suspect)', { progress: '0/4' });
     obj(G, 'elder', 'Unmask the killer and take his head', { hidden: true });
     obj(G, 'cleanse', 'Optional: bring the Dark Quickening below 40 before the end', { optional: true });
     G.asked = new Set(); G.raidT = 90;
@@ -662,13 +698,7 @@ const M5 = {
       if (G.dark > 0) K.say(null, 'Watcher’s note', 'He grows stronger on the darkness you carry. Dark Quickening: ' + Math.round(G.dark) + '. Darichris can lift it on Holy Ground.', 7);
       K.alert('The killer shows himself in front of Kerr Administration, just north of the MU Quad. He waits for you. Get ready first.', G.elder.x, G.elder.y, 0);
     }
-    G.raidT -= dt;
-    if (G.raidT <= 0 && !(G.elder && !G.elder.alive)) {
-      G.raidT = G.elder ? 110 : 95;
-      const hq = playerHQ(G);
-      const list = G.time > 360 ? ['hooded', 'muscle', 'lookout', 'muscle'] : ['hooded', 'muscle', 'lookout'];
-      wave(G, list, { x: W(K.pick([20, 36])), y: W(10) }, hq ? hq : G.startPos, { msg: 'Hooded figures, coming through the rain.' });
-    }
+    // raids are the enemy commander's call now (ai.js)
     G.hint = null;
 
   },

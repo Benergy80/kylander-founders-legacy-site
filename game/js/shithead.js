@@ -49,7 +49,7 @@ SH.start = function (opts) {
   const S = SH.s = {
     campaign: !!opts.campaign, era, venue: table.venue, players, deck, pile: [], burned: 0,
     phase: 'swap', turn: 0, sel: [], log: [], aiT: 0, finished: 0, swapPick: null,
-    showRules: true, result: null, perkDone: false, msg: '', t: 0, lastPlay: null, flash: 0,
+    showRules: !(K.save && K.save.rulesSeen), result: null, perkDone: false, msg: '', t: 0, lastPlay: null, flash: 0,
   };
   for (const p of players) if (!p.you) aiSwap(p);
   S.log.push('Dealt. Swap your hand and face-up cards if you like, then start.');
@@ -158,9 +158,9 @@ function finish() {
   S.result = { place: you.place, of: S.players.length, shithead: !!you.shithead };
   if (S.campaign) {
     if (you.shithead) { K.save.pending = K.save.pending || {}; K.save.pending.hungover = true; K.save.shithead = (K.save.shithead || 0) + 1; K.persist(); }
-    const pool = K.PERKS.slice().sort(() => Math.random() - 0.5);
-    S.offer = you.shithead ? [] : you.place === 1 ? pool.slice(0, 3) : you.place === 2 ? pool.slice(0, 2) : [pool[0]];
     if (you.place === 1) { K.save.pending = K.save.pending || {}; K.save.pending.energy = true; K.persist(); }
+    const pool = K.usefulPerks().sort(() => Math.random() - 0.5);
+    S.offer = you.shithead ? [] : you.place === 1 ? pool.slice(0, 3) : you.place === 2 ? pool.slice(0, 2) : pool.slice(0, 1);
   }
 }
 
@@ -240,7 +240,7 @@ function startPlay() {
   let best = 0, br = 99;
   S.players.forEach((p, i) => { const m = Math.min(...p.hand.map((c) => c.r === 2 || c.r === 10 ? 99 : c.r)); if (m < br) { br = m; best = i; } });
   S.turn = best; S.aiT = AI_DELAY;
-  logMsg((best === 0 ? 'You hold' : S.players[best].name + ' holds') + ' the lowest card and starts.');
+  logMsg(best === 0 ? 'You hold the lowest card, so you start.' : S.players[best].name + ' holds the lowest card and starts.');
 }
 
 // ---------------- update & draw ----------------
@@ -291,12 +291,123 @@ function cardBack(ctx, x, y, w, h, o) {
 function seatPos(i, n, LW, LH) {
   if (i === 0) return { x: LW / 2, y: LH - 150 };
   if (n === 3) return i === 1 ? { x: 190, y: 230 } : { x: LW - 190, y: 230 };
-  return i === 1 ? { x: 170, y: 280 } : i === 2 ? { x: LW / 2, y: 110 } : { x: LW - 170, y: 280 };
+  return i === 1 ? { x: 170, y: 300 } : i === 2 ? { x: LW / 2, y: 110 } : { x: LW - 170, y: 300 };
+}
+
+// ---------------- the table on a phone: opponents in a row along the top, your cards along the bottom
+function drawCompact(ctx) {
+  const S = SH.s;
+  const { text, button, panel, region } = UI.h;
+  const FONT = UI.h.FONT, SERIF = UI.h.SERIF, C = UI.C, LW = UI.LW, LH = UI.LH;
+  const g = ctx.createRadialGradient(LW / 2, LH / 2, 40, LW / 2, LH / 2, LH * 0.6);
+  g.addColorStop(0, '#173246'); g.addColorStop(1, '#050a10');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH);
+  if (S.flash > 0) { ctx.fillStyle = `rgba(255,150,60,${S.flash * 0.25})`; ctx.fillRect(0, 0, LW, LH); }
+  text(ctx, 'SHITHEAD', 12, 30, { font: '700 20px ' + SERIF, col: '#eef6ff', ls: 4 });
+  ctx.font = UI.fnt('italic 500 12px ' + SERIF);
+  let venue = S.venue; while (ctx.measureText(venue).width > LW - (S.campaign ? 110 : 200) && venue.length > 6) venue = venue.slice(0, -2);
+  text(ctx, venue === S.venue ? venue : venue + '…', 12, 48, { font: 'italic 500 12px ' + SERIF, col: C.dim });
+  button(ctx, LW - 86, 6, 80, 44, 'Rules', () => { S.showRules = true; }, { font: '600 13px ' + FONT });
+  if (!S.campaign && S.phase !== 'over') button(ctx, LW - 172, 6, 80, 44, 'Leave', () => { K.audio.music('title'); UI.go(SH.backTo || 'title'); }, { font: '600 13px ' + FONT });
+  // opponents
+  const opp = S.players.slice(1), gap = 6;
+  const pw = (LW - 12 - (opp.length - 1) * gap) / opp.length, ph = 108, py = 60;
+  opp.forEach((p, k) => {
+    const i = k + 1, x = 6 + k * (pw + gap);
+    const active = S.phase === 'play' && S.turn === i && !p.out;
+    panel(ctx, x, py, pw, ph, { fill: active ? 'rgba(30,48,70,0.92)' : 'rgba(10,14,22,0.85)', edge: active ? C.elec : C.edge });
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0a0e16'; ctx.fillRect(x + 4, py + 4, 32, 32);
+    if (p.portrait) ctx.drawImage(A.portrait(p.look, 0), x + 5, py + 5, 30, 30);
+    else ctx.drawImage(A.sprite(p.look, 0, 'idle', 0), 4, 0, 16, 16, x + 5, py + 5, 30, 30);
+    ctx.font = UI.fnt('700 11px ' + FONT);
+    let nm = p.name.replace(/^The /, ''); while (ctx.measureText(nm).width > pw - 44 && nm.length > 3) nm = nm.slice(0, -1);
+    text(ctx, nm, x + 40, py + 17, { font: '700 11px ' + FONT, col: C.text });
+    text(ctx, p.out ? (p.shithead ? 'SHITHEAD' : 'Out ' + ordinal(p.place)) : 'Hand ' + p.hand.length + (active ? ' …' : ''), x + 40, py + 32, { font: '600 11px ' + FONT, col: p.out ? C.gold : active ? C.elec : C.dim });
+    const cw = Math.min(30, (pw - 16) / 3 - 3), chh = cw * 1.4;
+    for (let c = 0; c < 3; c++) {
+      const cx = x + 6 + c * (cw + 4);
+      if (p.down[c]) cardBack(ctx, cx, py + 46, cw, chh);
+      if (p.up[c]) cardFace(ctx, cx + 2, py + 42, cw, chh, p.up[c]);
+    }
+    if (p.bark) { panel(ctx, x, py + ph + 2, pw, 24, { fill: 'rgba(240,236,224,0.95)', edge: '#888' }); ctx.font = UI.fnt('italic 600 11px ' + SERIF); let b = p.bark.text; while (ctx.measureText(b).width > pw - 8 && b.length > 4) b = b.slice(0, -1); text(ctx, b, x + pw / 2, py + ph + 18, { align: 'center', font: 'italic 600 11px ' + SERIF, col: '#1a1a1a' }); }
+  });
+  // log
+  let ly = py + ph + 46;
+  ctx.font = UI.fnt('500 12px ' + FONT);
+  const logLines = S.log.slice(-3).flatMap((l) => K.wrap(ctx, l, LW - 24)).slice(-3);
+  for (const l of logLines) { text(ctx, l, 12, ly, { font: '500 12px ' + FONT, col: '#c8d6e4' }); ly += 17; }
+  // centre: draw pile, discard pile, ash
+  const cy = ly + 18, cw = 56, chh = 80, cx = LW / 2;
+  if (S.deck.length) { for (let i = 0; i < Math.min(3, S.deck.length); i++) cardBack(ctx, cx - 120 + i * 2, cy - i * 2, cw, chh); }
+  else { ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.setLineDash([5, 5]); ctx.strokeRect(cx - 120, cy, cw, chh); ctx.setLineDash([]); }
+  const showN = Math.min(4, S.pile.length);
+  if (!showN) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.setLineDash([5, 5]); ctx.strokeRect(cx - 28, cy, cw, chh); ctx.setLineDash([]); text(ctx, 'empty', cx, cy + 44, { align: 'center', font: 'italic 500 12px ' + SERIF, col: '#6a7a8c' }); }
+  for (let i = 0; i < showN; i++) { const c = S.pile[S.pile.length - showN + i]; cardFace(ctx, cx - 28 - (showN - 1 - i) * 12, cy, cw, chh, c); }
+  if (S.burned) { ctx.fillStyle = 'rgba(255,120,40,0.18)'; ctx.fillRect(cx + 64, cy, cw, chh); text(ctx, 'ash', cx + 92, cy + 44, { align: 'center', font: 'italic 500 12px ' + SERIF, col: '#ff9a50' }); }
+  const tr = topRank(S.pile);
+  text(ctx, 'Draw ' + S.deck.length, cx - 92, cy + chh + 16, { align: 'center', font: '600 11px ' + FONT, col: C.dim });
+  text(ctx, tr === null ? 'Pile: anything goes' : tr === 2 ? 'Pile: reset' : 'Pile: beat ' + RN(tr), cx, cy + chh + 16, { align: 'center', font: '600 12px ' + FONT, col: C.text });
+  text(ctx, 'Burned ' + S.burned, cx + 92, cy + chh + 16, { align: 'center', font: '600 11px ' + FONT, col: '#ff9a50' });
+  if (yourTurn() && S.pile.length && source(you()) !== 'down') region(cx - 60, cy, 110, chh, { onClick: () => youPickUp(), tip: { t: 'The pile', d: 'Tap to pick it up when you cannot play.' } });
+  if (S.reveal) { cardFace(ctx, cx + 40, cy - 20, cw, chh, S.reveal.c, { sel: true }); text(ctx, 'blind!', cx + 68, cy - 24, { align: 'center', font: 'italic 700 12px ' + SERIF, col: '#ff9a9a' }); }
+  // instruction and the one button that matters right now
+  const me = you(), myTurn = yourTurn(), src = source(me), legal = myTurn ? legalRanks(me) : [];
+  let instr = '';
+  if (S.phase === 'swap') instr = 'Swap: tap a hand card, then a face-up card, to trade them. Or just start.';
+  else if (S.phase === 'over') instr = '';
+  else if (me.out) instr = 'You are out. Watching the others…';
+  else if (!myTurn) instr = S.players[S.turn].name + '’s turn.';
+  else if (src === 'down') instr = 'Your turn: tap a face-down card and pray.';
+  else if (!legal.length) instr = 'Nothing beats ' + RN(tr) + '. Pick up the pile.';
+  else instr = 'Your turn: ' + (tr === null || tr === 2 ? 'play anything' : 'beat ' + RN(tr) + ', or a 2 or 10') + '. Tap a glowing card, tap again to play.';
+  let iy = cy + chh + 40;
+  ctx.font = UI.fnt('600 13px ' + FONT);
+  for (const l of K.wrap(ctx, instr, LW - 24).slice(0, 2)) { text(ctx, l, LW / 2, iy, { align: 'center', font: '600 13px ' + FONT, col: myTurn || S.phase === 'swap' ? C.gold : C.dim, shadow: true }); iy += 17; }
+  const bw = Math.min(220, LW - 40), bxx = (LW - bw) / 2, byy = iy;
+  if (S.phase === 'swap') button(ctx, bxx, byy, bw, 46, 'Start', () => startPlay(), { primary: true });
+  else if (myTurn && src !== 'down') {
+    if (S.sel.length) button(ctx, bxx, byy, bw, 46, 'Play ' + S.sel.length + ' × ' + RN(S.sel[0].r), () => playSel(), { primary: true });
+    else if (!legal.length) button(ctx, bxx, byy, bw, 46, 'Pick up the pile', () => youPickUp(), { primary: true });
+  }
+  // your table cards, then your hand along the bottom
+  const tw = 56, th = 78, tx0 = LW / 2 - (3 * (tw + 10) - 10) / 2, ty0 = LH - 112 - th - 26;
+  for (let k = 0; k < 3; k++) {
+    const x = tx0 + k * (tw + 10);
+    const dCard = me.down[k];
+    if (dCard) {
+      const can = myTurn && src === 'down';
+      cardBack(ctx, x, ty0 + 10, tw, th, { legal: can });
+      if (can) region(x, ty0 + 10, tw, th, { label: 'down:' + k, onClick: () => clickCard('down', k), tip: { t: 'Face-down card', d: 'Play it blind. If it cannot beat the pile, you pick up the pile and this card.' } });
+    }
+    const uCard = me.up[k];
+    if (uCard) {
+      const isLegal = myTurn && src === 'up' && legal.includes(uCard.r);
+      const sel = S.sel.includes(uCard) || (S.swapPick && S.swapPick.src === 'up' && S.swapPick.idx === k);
+      cardFace(ctx, x + 4, ty0 - (sel ? 10 : 0), tw, th, uCard, { legal: isLegal || S.phase === 'swap', sel, dim: myTurn && src === 'up' && !isLegal });
+      region(x + 4, ty0, tw, th, { label: 'up:' + k, onClick: () => clickCard('up', k) });
+    }
+  }
+  const hw = 62, hh = 88, hn = me.hand.length;
+  const span = Math.min(LW - 16, hn * (hw + 6));
+  const step = hn > 1 ? Math.min(hw + 6, (span - hw) / (hn - 1)) : 0;
+  const hx0 = LW / 2 - (step * (hn - 1) + hw) / 2, hy = LH - hh - 10;
+  me.hand.forEach((c, k) => {
+    const isLegal = myTurn && src === 'hand' && legal.includes(c.r);
+    const sel = S.sel.includes(c) || (S.swapPick && S.swapPick.src === 'hand' && S.swapPick.idx === k);
+    const x = hx0 + k * step, y = hy - (sel ? 16 : isLegal ? 6 : 0);
+    cardFace(ctx, x, y, hw, hh, c, { legal: isLegal || (S.phase === 'swap'), sel, dim: myTurn && src === 'hand' && !isLegal });
+    region(x, y, k === hn - 1 ? hw : step, hh, { label: 'hand:' + k, onClick: () => clickCard('hand', k) });
+  });
+  if (me.bark) { panel(ctx, LW / 2 - 90, ty0 - 40, 180, 24, { fill: 'rgba(240,236,224,0.95)', edge: '#888' }); text(ctx, me.bark.text, LW / 2, ty0 - 23, { align: 'center', font: 'italic 600 12px ' + SERIF, col: '#1a1a1a' }); }
+  if (S.showRules) drawRules(ctx);
+  if (S.phase === 'over') drawResult(ctx);
 }
 
 SH.draw = function (ctx, dt) {
   const S = SH.s; if (!S) return;
   SH.update(dt);
+  if (UI.compact && UI.LW < 600) return drawCompact(ctx);
   const { text, button, panel, region, hit } = UI.h;
   const FONT = UI.h.FONT, SERIF = UI.h.SERIF, C = UI.C;
   const LW = UI.LW, LH = UI.LH;
@@ -357,14 +468,14 @@ SH.draw = function (ctx, dt) {
     if (dCard) {
       const can = (myTurn && src === 'down');
       cardBack(ctx, x, ty + 14, 62, 86, { legal: can });
-      if (can) region(x, ty + 14, 62, 86, { onClick: () => clickCard('down', k), tip: { t: 'Face-down card', d: 'Play it blind. If it cannot beat the pile, you pick up the pile and this card.' } });
+      if (can) region(x, ty + 14, 62, 86, { label: 'down:' + k, onClick: () => clickCard('down', k), tip: { t: 'Face-down card', d: 'Play it blind. If it cannot beat the pile, you pick up the pile and this card.' } });
     }
     const uCard = me.up[k];
     if (uCard) {
       const isLegal = myTurn && src === 'up' && legal.includes(uCard.r);
       const sel = S.sel.includes(uCard) || (S.swapPick && S.swapPick.src === 'up' && S.swapPick.idx === k);
       cardFace(ctx, x + 6, ty - (sel ? 12 : 0), 62, 86, uCard, { legal: isLegal || S.phase === 'swap', sel, dim: myTurn && src === 'up' && !isLegal });
-      region(x + 6, ty, 62, 86, { onClick: () => clickCard('up', k), tip: { t: RNAME(uCard.r, 1) + ' (face-up)', d: S.phase === 'swap' ? 'Click it and then a hand card to swap them.' : 'Face-up cards are played once your hand and the draw pile are empty.' } });
+      region(x + 6, ty, 62, 86, { label: 'up:' + k, onClick: () => clickCard('up', k), tip: { t: RNAME(uCard.r, 1) + ' (face-up)', d: S.phase === 'swap' ? 'Click it and then a hand card to swap them.' : 'Face-up cards are played once your hand and the draw pile are empty.' } });
     }
   }
   // hand
@@ -379,7 +490,7 @@ SH.draw = function (ctx, dt) {
     const x = hx0 + k * step, y = hy - (sel ? 16 : isLegal ? 6 : 0);
     cardFace(ctx, x, y, hw, hh, c, { legal: isLegal || (S.phase === 'swap'), sel, dim: myTurn && src === 'hand' && !isLegal });
     if (k < 9) text(ctx, String(k + 1), x + hw - 8, y + 14, { align: 'right', font: '700 10px ' + FONT, col: '#9aa' });
-    region(x, y, k === hn - 1 ? hw : step, hh, { onClick: () => clickCard('hand', k) });
+    region(x, y, k === hn - 1 ? hw : step, hh, { label: 'hand:' + k, onClick: () => clickCard('hand', k) });
   });
   if (me.bark) { panel(ctx, LW / 2 - 90, LH - 330, 180, 26, { fill: 'rgba(240,236,224,0.95)', edge: '#888' }); text(ctx, me.bark.text, LW / 2, LH - 312, { align: 'center', font: 'italic 600 12px ' + SERIF, col: '#1a1a1a' }); }
 
@@ -404,35 +515,41 @@ SH.draw = function (ctx, dt) {
   if (S.reveal) { const r = S.reveal; cardFace(ctx, cx + 60, cy - 70, 70, 100, r.c, { sel: true }); text(ctx, 'blind!', cx + 95, cy - 78, { align: 'center', font: 'italic 700 13px ' + SERIF, col: '#ff9a9a' }); }
 
   // log
-  let ly = 90;
+  let ly = LH / LW > 1.25 ? 400 : 90; // portrait: the top-centre seat would sit on the log
   for (const l of S.log.slice(-5)) { text(ctx, l, 26, ly, { font: '500 12px ' + FONT, col: '#c8d6e4' }); ly += 18; }
 
-  // rules panel
-  const rw = 330, rx = LW - rw - 18, ry = 18;
-  if (S.showRules) {
-    const rules = [
-      'Beat the top card: equal or higher.',
-      'Same rank? Play them together.',
-      '2 resets: plays on anything.',
-      '10 burns the pile. So do four of a kind in a row. You go again.',
-      'Cannot beat it? Pick up the whole pile.',
-      'Hand first (refill to 3 from the draw pile), then face-up, then face-down blind.',
-      'Last one holding cards is the Shithead.',
-    ];
-    ctx.font = '500 11px ' + FONT;
-    const wrapped = rules.map((r) => K.wrap(ctx, '· ' + r, rw - 24));
-    const ph = 38 + wrapped.reduce((n, l) => n + l.length, 0) * 15 + 6;
-    panel(ctx, rx, ry, rw, ph, { fill: 'rgba(6,10,16,0.88)' });
-    text(ctx, 'RULES  (R hides)', rx + 12, ry + 20, { font: '700 10px ' + FONT, col: C.dim, ls: 2 });
-    let ry2 = ry + 40;
-    for (const lines of wrapped) for (const l of lines) { text(ctx, l, rx + 12, ry2, { font: '500 11px ' + FONT, col: '#c8d6e4' }); ry2 += 15; }
-    region(rx, ry, rw, ph, { onClick: () => { S.showRules = false; } });
-  } else button(ctx, LW - 118, 18, 100, 28, 'Rules (R)', () => { S.showRules = true; }, { font: '600 12px ' + FONT });
+  // rules: a panel you open on purpose (shown once, the first time), centred over the table, never parked over a seat
+  if (!S.showRules) button(ctx, LW - 118, 18, 100, 32, 'Rules (R)', () => { S.showRules = true; }, { font: '600 12px ' + FONT });
   text(ctx, 'Keys: 1–9 pick a hand card · Enter plays · P picks up · F speeds the table', LW / 2, LH - 6, { align: 'center', font: '500 11px ' + FONT, col: '#5a6a7c' });
   if (!S.campaign && S.phase !== 'over') button(ctx, 24, LH - 46, 120, 30, 'Leave table', () => { K.audio.music('title'); UI.go(SH.backTo || 'title'); }, { font: '600 12px ' + FONT });
 
+  if (S.showRules) drawRules(ctx);
   if (S.phase === 'over') drawResult(ctx);
 };
+const RULES = [
+  'Beat the top card: equal or higher.',
+  'Same rank? Play them together.',
+  '2 resets: plays on anything.',
+  '10 burns the pile. So do four of a kind in a row. You go again.',
+  'Cannot beat it? Pick up the whole pile.',
+  'Hand first (refill to 3 from the draw pile), then face-up, then face-down blind.',
+  'Last one holding cards is the Shithead.',
+];
+function drawRules(ctx) {
+  const S = SH.s, { text, button, panel, region } = UI.h, FONT = UI.h.FONT, C = UI.C, LW = UI.LW, LH = UI.LH;
+  ctx.fillStyle = 'rgba(4,6,10,0.6)'; ctx.fillRect(0, 0, LW, LH);
+  const rw = Math.min(400, LW - 24), rx = (LW - rw) / 2;
+  ctx.font = UI.fnt('500 13px ' + FONT);
+  const wrapped = RULES.map((r) => K.wrap(ctx, '· ' + r, rw - 32));
+  const ph = 56 + wrapped.reduce((n, l) => n + l.length, 0) * 18 + 62;
+  const ry = Math.max(20, (LH - ph) / 2);
+  region(0, 0, LW, LH, {});
+  panel(ctx, rx, ry, rw, ph, { fill: 'rgba(6,10,16,0.97)', accent: C.elec });
+  text(ctx, 'THE RULES', rx + 16, ry + 30, { font: '700 13px ' + FONT, col: C.elec, ls: 2 });
+  let y = ry + 56;
+  for (const lines of wrapped) for (const l of lines) { text(ctx, l, rx + 16, y, { font: '500 13px ' + FONT, col: '#c8d6e4' }); y += 18; }
+  button(ctx, rx + rw - 136, ry + ph - 54, 120, 44, 'Got it', () => { S.showRules = false; if (K.save) { K.save.rulesSeen = true; K.persist(); } }, { primary: true });
+}
 
 function drawResult(ctx) {
   const S = SH.s;
@@ -440,40 +557,52 @@ function drawResult(ctx) {
   const FONT = UI.h.FONT, SERIF = UI.h.SERIF, C = UI.C;
   const LW = UI.LW, LH = UI.LH;
   ctx.fillStyle = 'rgba(4,6,10,0.78)'; ctx.fillRect(0, 0, LW, LH);
-  const w = 760, h = 470, x = (LW - w) / 2, y = (LH - h) / 2;
+  const narrow = LW < 600;
+  const w = narrow ? LW - 16 : 760, h = narrow ? Math.min(LH - 40, 600) : 470, x = (LW - w) / 2, y = (LH - h) / 2;
   panel(ctx, x, y, w, h, { fill: 'rgba(8,12,20,0.97)', accent: S.result.shithead ? C.red : C.elec });
-  text(ctx, S.result.shithead ? 'YOU ARE THE SHITHEAD' : S.result.place === 1 ? 'FIRST OUT' : 'YOU CAME ' + ordinal(S.result.place).toUpperCase(), x + w / 2, y + 54, { align: 'center', font: '700 32px ' + SERIF, col: S.result.shithead ? '#ff9a9a' : '#eef6ff', ls: 5 });
+  text(ctx, S.result.shithead ? 'YOU ARE THE SHITHEAD' : S.result.place === 1 ? 'FIRST OUT' : 'YOU CAME ' + ordinal(S.result.place).toUpperCase(), x + w / 2, y + 48, { align: 'center', font: '700 ' + (narrow ? 20 : 32) + 'px ' + SERIF, col: S.result.shithead ? '#ff9a9a' : '#eef6ff', ls: narrow ? 2 : 5 });
   const order = S.players.slice().sort((a, b) => a.place - b.place);
+  const pr = narrow ? 44 : 56;
   order.forEach((p, i) => {
-    const rx = x + 40 + i * ((w - 80) / order.length), ry = y + 80;
+    const colw = (w - (narrow ? 24 : 80)) / order.length;
+    const rx = x + (narrow ? 12 : 40) + i * colw, ry = y + (narrow ? 66 : 80);
     ctx.imageSmoothingEnabled = false;
-    if (p.portrait) ctx.drawImage(A.portrait(p.look, 0), rx, ry, 56, 56); else ctx.drawImage(A.sprite(p.look, 0, 'idle', 0), 4, 0, 16, 16, rx, ry, 56, 56);
-    text(ctx, p.shithead ? 'Shithead' : ordinal(p.place), rx, ry + 76, { font: '700 14px ' + SERIF, col: p.shithead ? '#ff9a9a' : C.gold });
-    text(ctx, p.name, rx, ry + 94, { font: '600 12px ' + FONT, col: C.text });
+    if (p.portrait) ctx.drawImage(A.portrait(p.look, 0), rx, ry, pr, pr); else ctx.drawImage(A.sprite(p.look, 0, 'idle', 0), 4, 0, 16, 16, rx, ry, pr, pr);
+    text(ctx, p.shithead ? 'Shithead' : ordinal(p.place), rx, ry + pr + 18, { font: '700 14px ' + SERIF, col: p.shithead ? '#ff9a9a' : C.gold });
+    ctx.font = UI.fnt('600 12px ' + FONT);
+    let nm = narrow ? p.name.replace(/^The /, '') : p.name; while (ctx.measureText(nm).width > colw - 6 && nm.length > 3) nm = nm.slice(0, -1);
+    text(ctx, nm, rx, ry + pr + 36, { font: '600 12px ' + FONT, col: C.text });
   });
-  let ty = y + 220;
+  let ty = y + (narrow ? 186 : 220);
+  const say = (str, font, col, dy) => { const n = UI.h.wrapText(ctx, str, x + w / 2, ty, w - 32, 20, { align: 'center', font, col }); ty += n + (dy || 4); };
+  const BW = narrow ? w - 32 : 210, BH = narrow ? 46 : 42;
   if (!S.campaign) {
-    text(ctx, S.result.shithead ? 'Wear it with pride. Or deal again.' : 'Deal again?', x + w / 2, ty, { align: 'center', font: 'italic 500 16px ' + SERIF, col: '#c8d6e4' });
-    button(ctx, x + w / 2 - 230, y + h - 70, 210, 42, 'Deal again', () => SH.start({ era: S.era }), { primary: true });
-    button(ctx, x + w / 2 + 20, y + h - 70, 210, 42, 'Leave the table', () => { K.audio.music('title'); UI.go(SH.backTo || 'title'); });
+    say(S.result.shithead ? 'Wear it with pride. Or deal again.' : 'Deal again?', 'italic 500 16px ' + SERIF, '#c8d6e4');
+    if (narrow) {
+      button(ctx, x + 16, y + h - 112, BW, BH, 'Deal again', () => SH.start({ era: S.era }), { primary: true });
+      button(ctx, x + 16, y + h - 60, BW, BH, 'Leave the table', () => { K.audio.music('title'); UI.go(SH.backTo || 'title'); });
+    } else {
+      button(ctx, x + w / 2 - 230, y + h - 70, 210, 42, 'Deal again', () => SH.start({ era: S.era }), { primary: true });
+      button(ctx, x + w / 2 + 20, y + h - 70, 210, 42, 'Leave the table', () => { K.audio.music('title'); UI.go(SH.backTo || 'title'); });
+    }
     return;
   }
   if (S.result.shithead) {
-    text(ctx, 'The penalty: you start the next battle hungover, with 100 less Quickening.', x + w / 2, ty, { align: 'center', font: 'italic 500 15px ' + SERIF, col: '#ff9a9a' });
-    text(ctx, 'Times you have been the Shithead: ' + (K.save.shithead || 1) + '. Everyone at the table will remember.', x + w / 2, ty + 24, { align: 'center', font: 'italic 500 14px ' + SERIF, col: C.dim });
+    say('The penalty: you start the next battle hungover, with 100 less Quickening.', 'italic 500 15px ' + SERIF, '#ff9a9a');
+    say('Times you have been the Shithead: ' + (K.save.shithead || 1) + '. Everyone at the table will remember.', 'italic 500 14px ' + SERIF, C.dim);
   } else if (!S.perkDone) {
-    text(ctx, S.result.place === 1 ? 'First out: pick any one perk, and +150 Quickening for the next battle on top.' : S.result.place === 2 ? 'Second out: pick one of these two perks.' : 'Third out: you get this one.', x + w / 2, ty, { align: 'center', font: 'italic 500 15px ' + SERIF, col: '#c8d6e4' });
-    const cw = 200, gap = 20, total = S.offer.length * cw + (S.offer.length - 1) * gap;
+    say(S.result.place === 1 ? 'First out: pick any one perk, and +150 Quickening for the next battle on top.' : S.result.place === 2 ? 'Second out: pick one of these two perks.' : 'Third out: you get this one.', 'italic 500 15px ' + SERIF, '#c8d6e4', 10);
+    const cw = narrow ? w - 32 : 200, ch = narrow ? 70 : 110, gap = narrow ? 8 : 20, total = S.offer.length * cw + (S.offer.length - 1) * gap;
     S.offer.forEach((pk, i) => {
-      const px = x + (w - total) / 2 + i * (cw + gap), py = ty + 20;
-      const hov = UI.h.hit(px, py, cw, 110);
-      panel(ctx, px, py, cw, 110, { fill: hov ? 'rgba(40,64,90,0.95)' : 'rgba(18,26,38,0.95)', edge: hov ? C.elec : C.edge });
-      text(ctx, pk.name, px + 12, py + 26, { font: '700 14px ' + FONT, col: C.gold });
-      UI.h.wrapText(ctx, pk.desc, px + 12, py + 48, cw - 24, 16, { font: '500 12px ' + FONT, col: '#c8d6e4' });
-      region(px, py, cw, 110, { onClick: () => { S.perkMsg = pk.name + ': ' + UI.takePerk(pk); S.perkDone = true; K.persist(); K.audio.sfx('levelup'); } });
+      const px = narrow ? x + 16 : x + (w - total) / 2 + i * (cw + gap), py = narrow ? ty + i * (ch + gap) : ty + 10;
+      const hov = UI.h.hit(px, py, cw, ch);
+      panel(ctx, px, py, cw, ch, { fill: hov ? 'rgba(40,64,90,0.95)' : 'rgba(18,26,38,0.95)', edge: hov ? C.elec : C.edge });
+      text(ctx, pk.name, px + 12, py + 24, { font: '700 14px ' + FONT, col: C.gold });
+      UI.h.wrapText(ctx, pk.desc, px + 12, py + (narrow ? 44 : 48), cw - 24, 16, { font: '500 12px ' + FONT, col: '#c8d6e4' });
+      region(px, py, cw, ch, { onClick: () => { S.perkMsg = pk.name + ': ' + UI.takePerk(pk); S.perkDone = true; K.persist(); K.audio.sfx('levelup'); } });
     });
-  } else text(ctx, S.perkMsg || '', x + w / 2, ty + 10, { align: 'center', font: '600 15px ' + FONT, col: C.gold });
-  if (S.result.shithead || S.perkDone) button(ctx, x + w / 2 - 110, y + h - 70, 220, 42, 'On to the next era', () => { K.audio.music('title'); UI.sel.node = Math.min(K.save.unlocked - 1, K.MISSIONS.length - 1); UI.go('timeline'); }, { primary: true });
+  } else say(S.perkMsg || '', '600 15px ' + FONT, C.gold);
+  if (S.result.shithead || S.perkDone || !(S.offer && S.offer.length)) button(ctx, narrow ? x + 16 : x + w / 2 - 110, y + h - (narrow ? 60 : 70), narrow ? BW : 220, BH, 'On to the next era', () => { K.audio.music('title'); UI.sel.node = Math.min(K.save.unlocked - 1, K.MISSIONS.length - 1); UI.go('timeline'); }, { primary: true });
 }
 
 SH.key = function (k) {
